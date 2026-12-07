@@ -1,0 +1,42 @@
+# 本地业务数据、浏览器录制和历史方案
+/outputs/
+/json/
+/profiles/
+/技术方案.md
+/admob .gz
+*.adspower.gz
+*.har
+*.xls
+*.xlsx
+*.xlsm
+*.log
+
+# 本地凭证与平台配置
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+google-services.json
+GoogleService-Info.plist
+
+# 本地构建与依赖缓存
+/build/
+/dist/
+/-y/
+.venv/
+.venv-*/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+node_modules/
+
+# 编辑器和系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

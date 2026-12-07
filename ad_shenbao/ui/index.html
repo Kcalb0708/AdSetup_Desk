@@ -1,0 +1,1737 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>四平台广告自动申报</title>
+  <style>
+    :root {
+      --bg-app: #f4f6f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-hover: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #1e3a5f;
+      --accent-hover: #162c49;
+      --accent-interactive: #2563eb;
+      --accent-tint: #eff6ff;
+      --success: #047857;
+      --success-bg: #ecfdf5;
+      --success-border: #a7f3d0;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --warning-border: #fde68a;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --console-bg: #0f172a;
+      --console-bar: #162033;
+      --console-border: #1e293b;
+      --console-text: #e2e8f0;
+      --console-muted: #94a3b8;
+      --font-sans: "Microsoft YaHei UI", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "Cascadia Mono", "Consolas", "SFMono-Regular", monospace;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    ::selection {
+      background: #dbeafe;
+      color: #0f172a;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      accent-color: var(--accent);
+      overflow: hidden;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-interactive);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* 顶部命令栏 */
+    .topbar {
+      flex: 0 0 auto;
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 20px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      gap: 16px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .status-pill[data-state="running"] {
+      background: var(--accent-tint);
+      border-color: #bfdbfe;
+      color: #1d4ed8;
+    }
+    .status-pill[data-state="running"] .status-dot {
+      background: var(--accent-interactive);
+    }
+
+    .status-pill[data-state="done"] {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success);
+    }
+    .status-pill[data-state="done"] .status-dot {
+      background: var(--success);
+    }
+
+    .status-pill[data-state="warn"] {
+      background: var(--warning-bg);
+      border-color: var(--warning-border);
+      color: var(--warning);
+    }
+    .status-pill[data-state="warn"] .status-dot {
+      background: var(--warning);
+    }
+
+    .status-pill[data-state="error"] {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+    .status-pill[data-state="error"] .status-dot {
+      background: var(--danger);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chrome-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-secondary);
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .chrome-badge[data-ok="false"] {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    /* 主双栏工作台 */
+    .workspace {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 396px 1fr;
+    }
+
+    /* 左侧配置栏 */
+    .rail {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      min-height: 0;
+    }
+
+    .rail-scroll {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 0;
+    }
+
+    .section {
+      padding: 11px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section:last-child {
+      border-bottom: none;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .section-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .field-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .text-input, .select-input {
+      width: 100%;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+    }
+
+    .text-input:hover:not(:disabled), .select-input:hover:not(:disabled) {
+      border-color: #94a3b8;
+    }
+
+    .text-input:focus, .select-input:focus {
+      border-color: var(--accent-interactive);
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .text-input:disabled, .select-input:disabled {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      cursor: not-allowed;
+    }
+
+    .text-input.mono {
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .inline-new-profile {
+      display: none;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .inline-new-profile.open {
+      display: flex;
+    }
+
+    /* 按钮体系 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease);
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: #94a3b8;
+    }
+
+    .btn:active:not(:disabled) {
+      background: #e2e8f0;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      height: 30px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+
+    .btn-icon {
+      width: 34px;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      background: #0f1f36;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--danger-hover);
+      border-color: var(--danger-hover);
+    }
+
+    .btn-ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+      border-color: transparent;
+    }
+
+    /* 分段切换：有头 / 无头 */
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 3px;
+      border-radius: 7px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      gap: 3px;
+    }
+
+    .seg-btn {
+      height: 30px;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 150ms var(--ease), color 150ms var(--ease), box-shadow 150ms var(--ease);
+    }
+
+    .seg-btn:hover:not(:disabled):not(.active) {
+      color: var(--text-primary);
+    }
+
+    .seg-btn.active {
+      background: var(--bg-surface);
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .seg-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .hint-text {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* 表格校验提示条 */
+    .validation-banner {
+      display: none;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      line-height: 1.45;
+      border: 1px solid transparent;
+    }
+
+    .validation-banner.show {
+      display: flex;
+    }
+
+    .validation-banner[data-kind="ok"] {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: #065f46;
+    }
+
+    .validation-banner[data-kind="err"] {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: #991b1b;
+    }
+
+    /* 平台勾选列表 */
+    .platform-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .platform-item {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 10px;
+      background: var(--bg-surface);
+      transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+    }
+
+    .platform-item.checked {
+      border-color: #cbd5e1;
+    }
+
+    .platform-item:not(.checked) {
+      background: var(--bg-subtle);
+    }
+
+    .platform-check {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .platform-check-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .platform-check input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .platform-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .sub-options {
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .sub-options.disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease);
+    }
+
+    .chip-toggle input {
+      display: none;
+    }
+
+    .chip-toggle.active {
+      background: var(--accent-tint);
+      border-color: #93c5fd;
+      color: #1e40af;
+    }
+
+    .chip-toggle:hover {
+      border-color: #94a3b8;
+    }
+
+    /* 左栏底部吸底主操作 */
+    .rail-footer {
+      flex: 0 0 auto;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .rail-footer .btn-main {
+      width: 100%;
+      height: 38px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* 右侧执行监控与日志画布 */
+    .main-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      padding: 16px 20px;
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    .progress-strip {
+      flex: 0 0 auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .progress-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .progress-current {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      font-size: 13px;
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    #progressHeading {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .progress-step-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+
+    .progress-counters {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      color: var(--text-secondary);
+    }
+
+    .counter-ok { color: var(--success); font-weight: 600; }
+    .counter-fail { color: var(--danger); font-weight: 600; }
+
+    .progress-track {
+      height: 5px;
+      width: 100%;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 200ms var(--ease);
+    }
+
+    .progress-fill.has-error {
+      background: var(--warning);
+    }
+
+    /* 异常汇总表（仅存在失败项时出现） */
+    .failure-panel {
+      display: none;
+      flex: 0 0 auto;
+      max-height: 190px;
+      flex-direction: column;
+      background: var(--bg-surface);
+      border: 1px solid var(--danger-border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .failure-panel.show {
+      display: flex;
+    }
+
+    .failure-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: var(--danger-bg);
+      border-bottom: 1px solid var(--danger-border);
+      color: #991b1b;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .failure-table-wrap {
+      overflow: auto;
+    }
+
+    .failure-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .failure-table th, .failure-table td {
+      text-align: left;
+      padding: 6px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .failure-table th {
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .failure-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .mono-cell {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 日志控制台 */
+    .console-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--console-border);
+      background: var(--console-bg);
+    }
+
+    .console-toolbar {
+      flex: 0 0 auto;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: var(--console-bar);
+      border-bottom: 1px solid var(--console-border);
+      gap: 10px;
+    }
+
+    .console-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .console-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .filter-tabs {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid #334155;
+      border-radius: 5px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .filter-tab {
+      border: none;
+      background: transparent;
+      color: var(--console-muted);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .filter-tab.active {
+      background: #334155;
+      color: #ffffff;
+    }
+
+    .console-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-console {
+      height: 26px;
+      padding: 0 9px;
+      font-size: 12px;
+      border-radius: 5px;
+      border: 1px solid #334155;
+      background: transparent;
+      color: #cbd5e1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background-color 150ms var(--ease), color 150ms var(--ease);
+    }
+
+    .btn-console:hover:not(:disabled) {
+      background: #1e293b;
+      color: #ffffff;
+    }
+
+    .btn-console:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-console-accent {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+      color: #ffffff;
+    }
+
+    .btn-console-accent:hover:not(:disabled) {
+      background: #1e40af;
+    }
+
+    .console-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.65;
+      color: var(--console-text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .console-empty {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 0 24px;
+      font-family: var(--font-sans);
+      color: var(--console-muted);
+      gap: 10px;
+    }
+
+    .console-empty-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #e2e8f0;
+      margin: 0;
+    }
+
+    .console-empty-steps {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+
+    .log-line {
+      white-space: pre-wrap;
+      word-break: break-all;
+      padding: 1px 0;
+    }
+
+    .log-line.is-ok { color: #34d399; }
+    .log-line.is-err { color: #f87171; }
+    .log-line.is-summary { color: #93c5fd; font-weight: 600; margin-top: 6px; }
+
+    /* Toast 轻提示 */
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      padding: 9px 14px;
+      border-radius: 7px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 12px;
+      border: 1px solid #334155;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+      opacity: 0;
+      transform: translateY(6px);
+      pointer-events: none;
+      transition: opacity 160ms var(--ease), transform 160ms var(--ease);
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 340px 1fr;
+      }
+      .chrome-badge {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部命令栏 -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+        </span>
+        <h1 class="app-title">四平台广告自动申报</h1>
+        <span id="statusPill" class="status-pill" data-state="idle">
+          <span class="status-dot"></span>
+          <span id="statusText">就绪</span>
+        </span>
+      </div>
+      <div class="topbar-right">
+        <span id="chromeBadge" class="chrome-badge" title="正在检测本机 Google Chrome">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <circle cx="12" cy="12" r="4"></circle>
+            <line x1="21.17" y1="8" x2="12" y2="8"></line>
+            <line x1="3.95" y1="6.06" x2="8.54" y2="14"></line>
+            <line x1="10.88" y1="21.94" x2="15.46" y2="14"></line>
+          </svg>
+          <span id="chromeBadgeText">正在检测本机 Chrome...</span>
+        </span>
+        <button id="btnExportTemplate" type="button" class="btn btn-sm">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          下载 14 列模板
+        </button>
+      </div>
+    </header>
+
+    <!-- 主工作台 -->
+    <div class="workspace">
+      <!-- 左侧配置栏 -->
+      <aside class="rail">
+        <div class="rail-scroll">
+          <!-- 工作环境与 Chrome -->
+          <section class="section">
+            <div class="section-head">
+              <h2 class="section-title">工作环境与 Chrome</h2>
+              <span class="section-meta">独立配置 · 零弹窗</span>
+            </div>
+            <div class="field-stack">
+              <div>
+                <label class="field-label" for="profileSelect">Chrome 工作环境</label>
+                <div class="input-row">
+                  <select id="profileSelect" class="select-input"></select>
+                  <button id="btnToggleNewProfile" type="button" class="btn btn-sm">新建</button>
+                  <button id="btnRefreshProfiles" type="button" class="btn btn-icon" title="刷新环境列表" aria-label="刷新环境列表">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="23 4 23 10 17 10"></polyline>
+                      <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                    </svg>
+                  </button>
+                </div>
+                <div id="newProfileBox" class="inline-new-profile">
+                  <input id="newProfileInput" type="text" class="text-input" placeholder="输入环境名，如 4、账号A" />
+                  <button id="btnCreateProfile" type="button" class="btn btn-sm btn-primary">确定</button>
+                </div>
+              </div>
+
+              <button id="btnOpenChrome" type="button" class="btn" style="width:100%;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <line x1="10" y1="14" x2="21" y2="3"></line>
+                </svg>
+                打开登录窗口（有头）
+              </button>
+
+              <div>
+                <span class="field-label">执行模式</span>
+                <div class="segmented" role="radiogroup" aria-label="浏览器执行模式">
+                  <button id="modeVisible" type="button" class="seg-btn active" data-headless="false" role="radio" aria-checked="true">有头复用</button>
+                  <button id="modeHeadless" type="button" class="seg-btn" data-headless="true" role="radio" aria-checked="false">无头静默</button>
+                </div>
+              </div>
+              <p id="modeHint" class="hint-text">有头复用：直接连接已打开的登录窗口，不掉 MAX 会话且不弹调试确认框。</p>
+            </div>
+          </section>
+
+          <!-- 申报表格 -->
+          <section class="section">
+            <div class="section-head">
+              <h2 class="section-title">申报表格</h2>
+              <span class="section-meta">逐平台原子保存</span>
+            </div>
+            <div class="field-stack">
+              <div>
+                <label class="field-label" for="inputExcel">输入表格（.xlsx）</label>
+                <div class="input-row">
+                  <input id="inputExcel" type="text" class="text-input mono" placeholder="请选择填写好的申报表格" readonly />
+                  <button id="btnPickInput" type="button" class="btn btn-sm">选择</button>
+                </div>
+              </div>
+
+              <div id="excelValidation" class="validation-banner" role="status"></div>
+
+              <div>
+                <label class="field-label" for="outputExcel">结果保存路径（.xlsx）</label>
+                <div class="input-row">
+                  <input id="outputExcel" type="text" class="text-input mono" placeholder="自动生成副本路径，不覆盖原表" />
+                  <button id="btnPickOutput" type="button" class="btn btn-sm">另存为</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 执行平台与参数 -->
+          <section class="section">
+            <div class="section-head">
+              <h2 class="section-title">执行平台</h2>
+              <span id="platformCountMeta" class="section-meta">已选 4 / 4</span>
+            </div>
+            <div class="platform-list">
+              <div class="platform-item checked" data-card="appsflyer">
+                <label class="platform-check">
+                  <span class="platform-check-left">
+                    <input type="checkbox" class="platform-cb" value="appsflyer" checked />
+                    <span>AppsFlyer</span>
+                  </span>
+                  <span class="platform-desc">回填 AF识别码</span>
+                </label>
+              </div>
+
+              <div class="platform-item checked" data-card="applovin_max">
+                <label class="platform-check">
+                  <span class="platform-check-left">
+                    <input type="checkbox" class="platform-cb" value="applovin_max" checked />
+                    <span>AppLovin MAX</span>
+                  </span>
+                  <span class="platform-desc">按勾选建广告位</span>
+                </label>
+                <div id="maxSubOptions" class="sub-options">
+                  <div class="chip-group">
+                    <label class="chip-toggle active" data-max-chip="REWARD">
+                      <input type="checkbox" class="max-type-cb" value="REWARD" checked />
+                      <span>REWARD</span>
+                    </label>
+                    <label class="chip-toggle active" data-max-chip="INTER">
+                      <input type="checkbox" class="max-type-cb" value="INTER" checked />
+                      <span>INTER</span>
+                    </label>
+                    <label class="chip-toggle" data-max-chip="BANNER">
+                      <input type="checkbox" class="max-type-cb" value="BANNER" />
+                      <span>Banner</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="platform-item checked" data-card="admob">
+                <label class="platform-check">
+                  <span class="platform-check-left">
+                    <input type="checkbox" class="platform-cb" value="admob" checked />
+                    <span>AdMob</span>
+                  </span>
+                  <span class="platform-desc">回填 ADMOB_APP_ID</span>
+                </label>
+              </div>
+
+              <div class="platform-item checked" data-card="firebase">
+                <label class="platform-check">
+                  <span class="platform-check-left">
+                    <input type="checkbox" class="platform-cb" value="firebase" checked />
+                    <span>Firebase</span>
+                  </span>
+                  <span class="platform-desc">附件嵌入 Ad Firebase Key</span>
+                </label>
+                <div id="firebaseSubOptions" class="sub-options">
+                  <input id="firebaseProject" type="text" class="text-input mono" placeholder="项目 ID 或概览链接（可选，留空进首页首项）" />
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 左栏底部操作 -->
+        <div class="rail-footer">
+          <button id="btnRunToggle" type="button" class="btn btn-primary btn-main" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            <span id="btnRunLabel">开始申报</span>
+          </button>
+          <p class="hint-text" style="text-align:center;">单平台出错自动跳过继续，结束后集中汇总失败明细</p>
+        </div>
+      </aside>
+
+      <!-- 右侧执行与日志区 -->
+      <main class="main-pane">
+        <!-- 实时进度条 -->
+        <section class="progress-strip" aria-label="当前执行进度">
+          <div class="progress-top">
+            <div class="progress-current">
+              <span id="progressHeading">等待开始</span>
+              <span id="progressStep" class="progress-step-text">选择输入表格并确认平台后点击「开始申报」</span>
+            </div>
+            <div class="progress-counters">
+              <span>进度 <strong id="counterTasks">0 / 0</strong></span>
+              <span>成功 <span id="counterOk" class="counter-ok">0</span></span>
+              <span>失败 <span id="counterFail" class="counter-fail">0</span></span>
+            </div>
+          </div>
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+        </section>
+
+        <!-- 异常汇总面板（仅失败时显示） -->
+        <section id="failurePanel" class="failure-panel" aria-label="失败项汇总">
+          <div class="failure-head">
+            <span id="failureTitle">失败项汇总（已跳过，其余平台已完成）</span>
+            <button id="btnCopyFailures" type="button" class="btn btn-sm">复制异常明细</button>
+          </div>
+          <div class="failure-table-wrap">
+            <table class="failure-table">
+              <thead>
+                <tr>
+                  <th>行号</th>
+                  <th>包名</th>
+                  <th>平台</th>
+                  <th>卡点步骤</th>
+                  <th>失败原因</th>
+                </tr>
+              </thead>
+              <tbody id="failureBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 实时步骤日志 -->
+        <section class="console-wrap" aria-label="实时执行日志">
+          <div class="console-toolbar">
+            <div class="console-title-group">
+              <span class="console-title">实时步骤日志</span>
+              <div class="filter-tabs" role="tablist">
+                <button id="filterAll" type="button" class="filter-tab active" data-filter="all" role="tab" aria-selected="true">全部</button>
+                <button id="filterErr" type="button" class="filter-tab" data-filter="err" role="tab" aria-selected="false">仅异常</button>
+              </div>
+            </div>
+            <div class="console-actions">
+              <button id="btnCopyLogs" type="button" class="btn-console" disabled>复制日志</button>
+              <button id="btnClearLogs" type="button" class="btn-console" disabled>清空</button>
+              <button id="btnOpenFolder" type="button" class="btn-console" disabled>打开目录</button>
+              <button id="btnOpenResult" type="button" class="btn-console btn-console-accent" disabled>打开结果表</button>
+            </div>
+          </div>
+          <div id="consoleBody" class="console-body">
+            <div id="consoleEmpty" class="console-empty">
+              <p class="console-empty-title">准备就绪，三步完成批量申报</p>
+              <ol class="console-empty-steps">
+                <li>选择或新建 Chrome 工作环境，点「打开登录窗口」确认四平台均已登录。</li>
+                <li>导入 14 列申报表格（右上角可一键下载模板），按需勾选平台与 MAX 广告位。</li>
+                <li>点击左下角「开始申报」——每一步日志与卡点都会实时显示在这里，Firebase 配置将直接嵌入 Ad Firebase Key 列。</li>
+              </ol>
+            </div>
+            <div id="consoleLines"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const state = {
+      running: false,
+      headless: false,
+      excelValid: false,
+      lastOutputPath: "",
+      logFilter: "all",
+      logs: [],
+      failures: [],
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function hasApi() {
+      return typeof window.pywebview?.api?.get_initial_state === "function";
+    }
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function selectedPlatforms() {
+      return Array.from(document.querySelectorAll(".platform-cb:checked")).map((cb) => cb.value);
+    }
+
+    function selectedMaxTypes() {
+      return Array.from(document.querySelectorAll(".max-type-cb:checked")).map((cb) => cb.value);
+    }
+
+    function setStatus(kind, text) {
+      $("statusPill").dataset.state = kind;
+      $("statusText").textContent = text;
+    }
+
+    function setHeadless(isHeadless) {
+      state.headless = Boolean(isHeadless);
+      $("modeVisible").classList.toggle("active", !state.headless);
+      $("modeVisible").setAttribute("aria-checked", String(!state.headless));
+      $("modeHeadless").classList.toggle("active", state.headless);
+      $("modeHeadless").setAttribute("aria-checked", String(state.headless));
+      $("modeHint").textContent = state.headless
+        ? "无头静默：后台运行不弹窗口，结束自动关闭；启动前需先关闭同环境的可见 Chrome 窗口。"
+        : "有头复用：直接连接已打开的登录窗口，不掉 MAX 会话且不弹调试确认框。";
+      persistSettings();
+    }
+
+    function syncPlatformUI() {
+      const plats = selectedPlatforms();
+      $("platformCountMeta").textContent = `已选 ${plats.length} / 4`;
+      document.querySelectorAll(".platform-item").forEach((card) => {
+        const cb = card.querySelector(".platform-cb");
+        card.classList.toggle("checked", cb.checked);
+      });
+      const maxOn = plats.includes("applovin_max");
+      $("maxSubOptions").classList.toggle("disabled", !maxOn);
+      const fbOn = plats.includes("firebase");
+      $("firebaseSubOptions").classList.toggle("disabled", !fbOn);
+      $("firebaseProject").disabled = state.running || !fbOn;
+
+      document.querySelectorAll(".chip-toggle").forEach((chip) => {
+        const cb = chip.querySelector("input");
+        chip.classList.toggle("active", cb.checked);
+      });
+
+      refreshRunButton();
+    }
+
+    function refreshRunButton() {
+      const btn = $("btnRunToggle");
+      if (state.running) {
+        btn.disabled = false;
+        btn.classList.remove("btn-primary");
+        btn.classList.add("btn-danger");
+        $("btnRunLabel").textContent = "安全停止";
+        return;
+      }
+      btn.classList.remove("btn-danger");
+      btn.classList.add("btn-primary");
+      $("btnRunLabel").textContent = "开始申报";
+
+      const plats = selectedPlatforms();
+      const maxOk = !plats.includes("applovin_max") || selectedMaxTypes().length > 0;
+      const ready =
+        Boolean($("profileSelect").value) &&
+        state.excelValid &&
+        Boolean($("outputExcel").value.trim()) &&
+        plats.length > 0 &&
+        maxOk;
+      btn.disabled = !ready;
+    }
+
+    function setControlsLocked(locked) {
+      const ids = [
+        "profileSelect",
+        "btnToggleNewProfile",
+        "btnRefreshProfiles",
+        "btnOpenChrome",
+        "modeVisible",
+        "modeHeadless",
+        "btnPickInput",
+        "btnPickOutput",
+        "outputExcel",
+        "btnExportTemplate",
+      ];
+      ids.forEach((id) => {
+        $(id).disabled = locked;
+      });
+      document.querySelectorAll(".platform-cb, .max-type-cb").forEach((el) => {
+        el.disabled = locked;
+      });
+      $("firebaseProject").disabled = locked || !selectedPlatforms().includes("firebase");
+    }
+
+    function persistSettings() {
+      if (!hasApi()) return;
+      window.pywebview.api.save_settings({
+        profile: $("profileSelect").value || "default",
+        headless: state.headless,
+        platforms: selectedPlatforms(),
+        max_ad_types: selectedMaxTypes(),
+        firebase_project: $("firebaseProject").value.trim(),
+      });
+    }
+
+    function renderLogs() {
+      const body = $("consoleBody");
+      const empty = $("consoleEmpty");
+      const linesEl = $("consoleLines");
+      const visible = state.logFilter === "err"
+        ? state.logs.filter((x) => x.kind === "err" || x.kind === "summary")
+        : state.logs;
+
+      $("btnCopyLogs").disabled = state.logs.length === 0;
+      $("btnClearLogs").disabled = state.logs.length === 0 || state.running;
+
+      if (visible.length === 0) {
+        linesEl.innerHTML = "";
+        empty.style.display = "flex";
+        return;
+      }
+
+      empty.style.display = "none";
+      const frag = document.createDocumentFragment();
+      for (const item of visible) {
+        const div = document.createElement("div");
+        div.className = `log-line ${item.kind ? "is-" + item.kind : ""}`;
+        div.textContent = item.text;
+        frag.appendChild(div);
+      }
+      linesEl.innerHTML = "";
+      linesEl.appendChild(frag);
+      body.scrollTop = body.scrollHeight;
+    }
+
+    function classifyLog(line) {
+      if (line.includes("失败") || line.includes("[失败]") || line.includes("错误")) return "err";
+      if (line.includes("执行汇总") || line.includes("全部所选平台均执行成功")) return "summary";
+      if (line.includes("完成 ->")) return "ok";
+      return "";
+    }
+
+    window.__onLog = function (line) {
+      state.logs.push({ text: line, kind: classifyLog(line) });
+      renderLogs();
+    };
+
+    window.__onProgress = function (p) {
+      const pct = p.total_tasks > 0 ? Math.round((p.done_tasks / p.total_tasks) * 100) : 0;
+      $("progressHeading").textContent = `第 ${p.row_index}/${p.total_rows} 行 · ${p.platform}`;
+      $("progressStep").textContent = `${p.package} — ${p.step}`;
+      $("counterTasks").textContent = `${p.done_tasks} / ${p.total_tasks}`;
+      $("counterOk").textContent = String(p.succeeded);
+      $("counterFail").textContent = String(p.failed);
+      $("progressFill").style.width = `${pct}%`;
+      $("progressFill").classList.toggle("has-error", p.failed > 0);
+    };
+
+    window.__onFinished = function (res) {
+      state.running = false;
+      setControlsLocked(false);
+      syncPlatformUI();
+
+      if (res.fatal_error) {
+        setStatus("error", "启动失败");
+        $("progressHeading").textContent = "执行中断";
+        $("progressStep").textContent = res.fatal_error;
+        window.__onLog(`[错误] ${res.fatal_error}`);
+        showToast("任务未能启动，请查看日志说明");
+        return;
+      }
+
+      state.lastOutputPath = res.output_excel || $("outputExcel").value.trim();
+      $("btnOpenResult").disabled = !state.lastOutputPath;
+      $("btnOpenFolder").disabled = !state.lastOutputPath;
+      state.failures = res.failed_tasks || [];
+      renderFailures();
+
+      if (res.stopped) {
+        setStatus("warn", "已停止");
+        $("progressHeading").textContent = "已安全停止";
+      } else if (state.failures.length > 0) {
+        setStatus("warn", `完成（${state.failures.length} 项失败）`);
+        $("progressHeading").textContent = `执行完成 · ${state.failures.length} 项失败已跳过`;
+      } else {
+        setStatus("done", "全部完成");
+        $("progressHeading").textContent = "全部平台执行成功";
+        $("progressFill").style.width = "100%";
+      }
+      $("progressStep").textContent = `成功 ${res.succeeded_tasks} 项 · 结果已保存至 ${state.lastOutputPath}`;
+      showToast(state.failures.length ? `完成，含 ${state.failures.length} 项失败` : "申报全部完成");
+    };
+
+    function renderFailures() {
+      const panel = $("failurePanel");
+      const tbody = $("failureBody");
+      tbody.innerHTML = "";
+      if (!state.failures.length) {
+        panel.classList.remove("show");
+        return;
+      }
+      $("failureTitle").textContent = `失败项汇总（共 ${state.failures.length} 项已跳过，其余成功项已回填）`;
+      for (const f of state.failures) {
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          `<td class="mono-cell">第 ${f.excel_row} 行</td>` +
+          `<td class="mono-cell">${escapeHtml(f.package)}</td>` +
+          `<td>${escapeHtml(f.platform)}</td>` +
+          `<td>${escapeHtml(f.step)}</td>` +
+          `<td>${escapeHtml(f.error)}</td>`;
+        tbody.appendChild(tr);
+      }
+      panel.classList.add("show");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    async function validateSelectedExcel() {
+      const path = $("inputExcel").value.trim();
+      const banner = $("excelValidation");
+      if (!path) {
+        state.excelValid = false;
+        banner.classList.remove("show");
+        refreshRunButton();
+        return;
+      }
+      if (!hasApi()) {
+        state.excelValid = true;
+        refreshRunButton();
+        return;
+      }
+      const res = await window.pywebview.api.preview_excel(path, selectedPlatforms());
+      banner.classList.add("show");
+      if (res.ok) {
+        state.excelValid = true;
+        banner.dataset.kind = "ok";
+        banner.textContent = `校验通过：共 ${res.row_count} 行有效应用（Android ${res.android} / iOS ${res.ios}${res.fireos ? " / FireOS " + res.fireos : ""}）`;
+      } else {
+        state.excelValid = false;
+        banner.dataset.kind = "err";
+        banner.textContent = `表格校验未通过：${res.error}`;
+      }
+      refreshRunButton();
+    }
+
+    function populateProfiles(profiles, activeName) {
+      const sel = $("profileSelect");
+      const list = Array.from(new Set(["default", ...(profiles || []), ...(activeName ? [activeName] : [])]));
+      sel.innerHTML = "";
+      for (const name of list) {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name === "default" ? "default（默认环境）" : name;
+        sel.appendChild(opt);
+      }
+      sel.value = activeName && list.includes(activeName) ? activeName : list[0];
+    }
+
+    async function initApp() {
+      if (!hasApi()) {
+        // 离线视觉预览兜底数据
+        populateProfiles(["4", "账号A"], "4");
+        $("chromeBadgeText").textContent = "Chrome 已就绪";
+        syncPlatformUI();
+        return;
+      }
+      const boot = await window.pywebview.api.get_initial_state();
+      populateProfiles(boot.profiles, boot.settings.profile || "default");
+      $("chromeBadge").dataset.ok = String(Boolean(boot.chrome_ok));
+      $("chromeBadgeText").textContent = boot.chrome_ok ? "Chrome 已就绪" : "未检测到 Chrome";
+      $("chromeBadge").title = boot.chrome_detail || "";
+
+      const savedPlats = new Set(boot.settings.platforms || ["appsflyer", "applovin_max", "admob", "firebase"]);
+      document.querySelectorAll(".platform-cb").forEach((cb) => {
+        cb.checked = savedPlats.has(cb.value);
+      });
+      const savedMax = new Set(boot.settings.max_ad_types || ["REWARD", "INTER"]);
+      document.querySelectorAll(".max-type-cb").forEach((cb) => {
+        cb.checked = savedMax.has(cb.value);
+      });
+      $("firebaseProject").value = boot.settings.firebase_project || "";
+      setHeadless(Boolean(boot.settings.headless));
+      syncPlatformUI();
+    }
+
+    /* 事件绑定 */
+    $("btnToggleNewProfile").addEventListener("click", () => {
+      const box = $("newProfileBox");
+      box.classList.toggle("open");
+      if (box.classList.contains("open")) $("newProfileInput").focus();
+    });
+
+    $("btnCreateProfile").addEventListener("click", async () => {
+      const name = $("newProfileInput").value.trim();
+      if (!name) return;
+      if (!hasApi()) {
+        populateProfiles([name], name);
+        $("newProfileInput").value = "";
+        $("newProfileBox").classList.remove("open");
+        return;
+      }
+      const res = await window.pywebview.api.create_profile(name);
+      if (!res.ok) {
+        showToast(res.error);
+        return;
+      }
+      populateProfiles(res.profiles, name);
+      $("newProfileInput").value = "";
+      $("newProfileBox").classList.remove("open");
+      persistSettings();
+      showToast(`已创建工作环境「${name}」`);
+    });
+
+    $("btnRefreshProfiles").addEventListener("click", async () => {
+      if (!hasApi()) return;
+      const cur = $("profileSelect").value;
+      const res = await window.pywebview.api.list_profiles();
+      populateProfiles(res.profiles, cur);
+      showToast("工作环境列表已刷新");
+    });
+
+    $("profileSelect").addEventListener("change", () => {
+      persistSettings();
+      refreshRunButton();
+    });
+
+    $("modeVisible").addEventListener("click", () => setHeadless(false));
+    $("modeHeadless").addEventListener("click", () => setHeadless(true));
+
+    $("btnOpenChrome").addEventListener("click", async () => {
+      if (!hasApi()) return;
+      const profile = $("profileSelect").value;
+      const plats = selectedPlatforms();
+      const res = await window.pywebview.api.open_login_chrome(profile, plats);
+      if (res.ok) {
+        window.__onLog(`[环境] ${res.message}`);
+        showToast("已打开零弹窗工作窗口");
+      } else {
+        window.__onLog(`[错误] ${res.error}`);
+        showToast(res.error);
+      }
+    });
+
+    $("btnExportTemplate").addEventListener("click", async () => {
+      if (!hasApi()) return;
+      const res = await window.pywebview.api.export_template_dialog();
+      if (res.ok) {
+        window.__onLog(`[模板] 已导出 14 列模板：${res.path}`);
+        showToast("14 列申报模板已导出");
+      } else if (res.error) {
+        showToast(res.error);
+      }
+    });
+
+    $("btnPickInput").addEventListener("click", async () => {
+      if (!hasApi()) return;
+      const res = await window.pywebview.api.pick_input_excel();
+      if (res.ok) {
+        $("inputExcel").value = res.input_path;
+        if (!$("outputExcel").value.trim() || $("outputExcel").dataset.auto === "1") {
+          $("outputExcel").value = res.suggested_output;
+          $("outputExcel").dataset.auto = "1";
+        }
+        await validateSelectedExcel();
+      }
+    });
+
+    $("btnPickOutput").addEventListener("click", async () => {
+      if (!hasApi()) return;
+      const res = await window.pywebview.api.pick_output_excel($("inputExcel").value.trim());
+      if (res.ok) {
+        $("outputExcel").value = res.output_path;
+        $("outputExcel").dataset.auto = "0";
+        refreshRunButton();
+      }
+    });
+
+    $("outputExcel").addEventListener("input", () => {
+      $("outputExcel").dataset.auto = "0";
+      refreshRunButton();
+    });
+
+    document.querySelectorAll(".platform-cb").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        syncPlatformUI();
+        persistSettings();
+        validateSelectedExcel();
+      });
+    });
+
+    document.querySelectorAll(".max-type-cb").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        syncPlatformUI();
+        persistSettings();
+      });
+    });
+
+    $("firebaseProject").addEventListener("change", persistSettings);
+
+    $("btnRunToggle").addEventListener("click", async () => {
+      if (!hasApi()) return;
+      if (state.running) {
+        await window.pywebview.api.stop_batch();
+        showToast("已发送停止指令，当前步骤结束后安全停止");
+        return;
+      }
+
+      const plats = selectedPlatforms();
+      const maxTypes = selectedMaxTypes();
+      state.running = true;
+      state.failures = [];
+      renderFailures();
+      setControlsLocked(true);
+      setStatus("running", "运行中");
+      $("progressFill").style.width = "0%";
+      $("progressFill").classList.remove("has-error");
+      $("counterOk").textContent = "0";
+      $("counterFail").textContent = "0";
+      $("counterTasks").textContent = "0 / 0";
+      $("btnOpenResult").disabled = true;
+      $("btnOpenFolder").disabled = true;
+      refreshRunButton();
+
+      const res = await window.pywebview.api.start_batch({
+        profile: $("profileSelect").value,
+        input_excel: $("inputExcel").value.trim(),
+        output_excel: $("outputExcel").value.trim(),
+        platforms: plats,
+        max_ad_types: maxTypes,
+        firebase_project: $("firebaseProject").value.trim(),
+        headless: state.headless,
+      });
+      if (!res.ok) {
+        window.__onFinished({ fatal_error: res.error });
+      }
+    });
+
+    document.querySelectorAll(".filter-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        state.logFilter = tab.dataset.filter;
+        document.querySelectorAll(".filter-tab").forEach((t) => {
+          const active = t === tab;
+          t.classList.toggle("active", active);
+          t.setAttribute("aria-selected", String(active));
+        });
+        renderLogs();
+      });
+    });
+
+    $("btnCopyLogs").addEventListener("click", async () => {
+      const text = state.logs.map((x) => x.text).join("\n");
+      if (hasApi()) {
+        await window.pywebview.api.copy_text(text);
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(text);
+      }
+      showToast("已复制全部日志");
+    });
+
+    $("btnCopyFailures").addEventListener("click", async () => {
+      const text = state.failures
+        .map((f) => `第 ${f.excel_row} 行 | ${f.package} | ${f.platform} | 卡点=${f.step} | ${f.error}`)
+        .join("\n");
+      if (hasApi()) {
+        await window.pywebview.api.copy_text(text);
+      }
+      showToast("已复制异常明细");
+    });
+
+    $("btnClearLogs").addEventListener("click", () => {
+      state.logs = [];
+      renderLogs();
+    });
+
+    $("btnOpenResult").addEventListener("click", async () => {
+      if (hasApi() && state.lastOutputPath) {
+        await window.pywebview.api.open_result_file(state.lastOutputPath);
+      }
+    });
+
+    $("btnOpenFolder").addEventListener("click", async () => {
+      if (hasApi() && state.lastOutputPath) {
+        await window.pywebview.api.open_result_folder(state.lastOutputPath);
+      }
+    });
+
+    let _bootedFromApi = false;
+    async function bootFromApi() {
+      if (_bootedFromApi || !hasApi()) return;
+      _bootedFromApi = true;
+      try {
+        await initApp();
+      } catch (err) {
+        $("chromeBadge").dataset.ok = "false";
+        $("chromeBadgeText").textContent = "初始化异常";
+        window.__onLog(`[错误] 界面初始化失败：${err}`);
+      }
+    }
+
+    window.addEventListener("pywebviewready", bootFromApi);
+    bootFromApi();
+    setTimeout(() => {
+      if (!window.pywebview && !window.chrome?.webview) initApp();
+    }, 2000);
+  </script>
+</body>
+</html>
