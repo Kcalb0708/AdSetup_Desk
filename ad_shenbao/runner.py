@@ -30,14 +30,13 @@ from ad_shenbao.excel_io import (
 )
 from ad_shenbao.platforms import admob, applovin_max, appsflyer, firebase
 
-ALL_PLATFORMS: tuple[str, ...] = ("appsflyer", "applovin_max", "admob", "firebase")
-
-PLATFORM_LABELS: dict[str, str] = {
-    "appsflyer": "AppsFlyer",
-    "applovin_max": "AppLovin MAX",
-    "admob": "AdMob",
-    "firebase": "Firebase",
+_PLATFORM_URLS = {
+    "appsflyer": appsflyer.URL,
+    "applovin_max": applovin_max.URL,
+    "admob": admob.URL,
+    "firebase": firebase.URL,
 }
+ALL_PLATFORMS: tuple[str, ...] = tuple(_PLATFORM_URLS)
 
 _ALIASES: dict[str, str] = {
     "af": "appsflyer",
@@ -48,13 +47,6 @@ _ALIASES: dict[str, str] = {
     "admob": "admob",
     "fb": "firebase",
     "firebase": "firebase",
-}
-
-_MODULES = {
-    "appsflyer": appsflyer,
-    "applovin_max": applovin_max,
-    "admob": admob,
-    "firebase": firebase,
 }
 
 _INVALID_NAME = re.compile(r'[<>:"/\\|?*]')
@@ -211,7 +203,7 @@ def launch_work_window(
             print(msg, flush=True)
             return msg
 
-    urls = [_MODULES[p].URL for p in (platforms or ALL_PLATFORMS)]
+    urls = [_PLATFORM_URLS[p] for p in (platforms or ALL_PLATFORMS)]
     cmd = [
         str(chrome_exe),
         f"--user-data-dir={profile_dir}",
@@ -389,10 +381,6 @@ async def run_batch(
     """按输入表格逐行串联执行所选平台；单平台失败记录卡点后跳过继续，结束后输出完整异常汇总。"""
     if not platforms:
         raise ValueError("请至少勾选一个要执行的平台")
-    unready = [p for p in platforms if not _MODULES[p].READY]
-    if unready:
-        raise NotImplementedError(f"以下平台暂不可执行：{', '.join(unready)}")
-
     selected_max_types = (
         applovin_max.normalize_ad_types(max_ad_types) if "applovin_max" in platforms else ()
     )
@@ -404,16 +392,12 @@ async def run_batch(
         else:
             print(line, flush=True)
 
-    def report_progress(payload: dict) -> None:
-        if on_progress is not None:
-            on_progress(payload)
-
     rows = load_rows(input_excel, platforms)
     workbook, col_map = prepare_output_workbook(
         input_excel,
         output_excel,
         platforms,
-        max_ad_types=selected_max_types or applovin_max.DEFAULT_AD_TYPES,
+        max_ad_types=selected_max_types,
     )
     mode_label = "无头静默模式" if headless else "有头复用模式"
     emit(f"已校验输入表：{input_excel.name}（共 {len(rows)} 行，{mode_label}），结果副本：{output_excel}")
@@ -437,17 +421,13 @@ async def run_batch(
         async with opener as context:
             pages: dict[str, Page] = {}
             for name in platforms:
-                host = urlsplit(_MODULES[name].URL).netloc.lower()
+                host = urlsplit(_PLATFORM_URLS[name]).netloc.lower()
                 existing = next((p for p in context.pages if urlsplit(p.url).netloc.lower() == host), None)
                 page = existing if existing is not None else await context.new_page()
                 page.set_default_timeout(20000)
                 pages[name] = page
 
             for row_idx, row in enumerate(rows, start=1):
-                if stop_event is not None and stop_event.is_set():
-                    stopped = True
-                    emit("收到停止指令，已安全中止剩余任务。")
-                    break
                 for name in platforms:
                     if stop_event is not None and stop_event.is_set():
                         stopped = True
@@ -456,11 +436,10 @@ async def run_batch(
                     current_ctx = f"第 {row.excel_row} 行 | 包名={row.package} | 平台={name}"
                     last_step = "开始"
 
-                    def step_log(step: str) -> None:
-                        nonlocal last_step
-                        last_step = step
-                        emit(f"[{current_ctx}] {step}")
-                        report_progress(
+                    def report_progress(step: str) -> None:
+                        if on_progress is None:
+                            return
+                        on_progress(
                             {
                                 "row_index": row_idx,
                                 "total_rows": len(rows),
@@ -475,6 +454,12 @@ async def run_batch(
                             }
                         )
 
+                    def step_log(step: str) -> None:
+                        nonlocal last_step
+                        last_step = step
+                        emit(f"[{current_ctx}] {step}")
+                        report_progress(step)
+
                     step_log("开始")
                     try:
                         if not headless:
@@ -484,33 +469,21 @@ async def run_batch(
                             pages[name],
                             row,
                             firebase_project=firebase_project,
-                            max_ad_types=selected_max_types or applovin_max.DEFAULT_AD_TYPES,
+                            max_ad_types=selected_max_types,
                             log=step_log,
                         )
                         write_row_result(workbook, col_map, output_excel, row.excel_row, values, embed_files=embed_files)
-                        summary = {**values, **{k: f"已嵌入附件({v[0]})" for k, v in embed_files.items()}}
-                        succeeded += 1
-                        emit(f"[{current_ctx}] 完成 -> {summary}")
                     except Exception as exc:
                         err_text = f"{type(exc).__name__}: {exc}"
                         failures.append(TaskFailure(row.excel_row, row.package, name, last_step, err_text))
                         emit(f"[{current_ctx} | 卡点={last_step}] 失败（跳过该平台继续）：{err_text}")
-                    finally:
-                        done_tasks += 1
-                        report_progress(
-                            {
-                                "row_index": row_idx,
-                                "total_rows": len(rows),
-                                "excel_row": row.excel_row,
-                                "package": row.package,
-                                "platform": name,
-                                "step": "已完成" if not failures or failures[-1].platform != name or failures[-1].excel_row != row.excel_row else f"跳过（{last_step}）",
-                                "done_tasks": done_tasks,
-                                "total_tasks": total_tasks,
-                                "succeeded": succeeded,
-                                "failed": len(failures),
-                            }
-                        )
+                        final_step = f"跳过（{last_step}）"
+                    else:
+                        succeeded += 1
+                        emit(f"[{current_ctx}] 完成 -> 已写入 {'、'.join((*values, *embed_files))}")
+                        final_step = "已完成"
+                    done_tasks += 1
+                    report_progress(final_step)
                 if stopped:
                     break
 
@@ -521,7 +494,7 @@ async def run_batch(
                     f"  [失败] 第 {item.excel_row} 行 | 包名={item.package} | "
                     f"平台={item.platform} | 卡点={item.step} | 原因={item.error}"
                 )
-        else:
+        elif not stopped:
             emit("全部所选平台均执行成功，无异常项。")
         return BatchReport(len(rows), succeeded, tuple(failures), stopped, output_excel)
     finally:
@@ -620,7 +593,7 @@ def run_cli(description: str, *, fixed_platforms: tuple[str, ...] | None = None,
                 profile_dir,
                 chrome_path=args.chrome_path,
                 firebase_project=args.firebase_project,
-                max_ad_types=max_types or applovin_max.DEFAULT_AD_TYPES,
+                max_ad_types=max_types,
                 headless=args.headless,
             ),
             loop_factory=loop_factory,

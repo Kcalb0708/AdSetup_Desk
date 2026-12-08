@@ -1250,7 +1250,6 @@
       $("modeHint").textContent = state.headless
         ? "无头静默：后台运行不弹窗口，结束自动关闭；启动前需先关闭同环境的可见 Chrome 窗口。"
         : "有头复用：直接连接已打开的登录窗口，不掉 MAX 会话且不弹调试确认框。";
-      persistSettings();
     }
 
     function syncPlatformUI() {
@@ -1362,8 +1361,8 @@
     }
 
     function classifyLog(line) {
-      if (line.includes("失败") || line.includes("[失败]") || line.includes("错误")) return "err";
       if (line.includes("执行汇总") || line.includes("全部所选平台均执行成功")) return "summary";
+      if (line.includes("失败") || line.includes("错误")) return "err";
       if (line.includes("完成 ->")) return "ok";
       return "";
     }
@@ -1416,7 +1415,7 @@
         $("progressFill").style.width = "100%";
       }
       $("progressStep").textContent = `成功 ${res.succeeded_tasks} 项 · 结果已保存至 ${state.lastOutputPath}`;
-      showToast(state.failures.length ? `完成，含 ${state.failures.length} 项失败` : "申报全部完成");
+      showToast($("statusText").textContent);
     };
 
     function renderFailures() {
@@ -1448,14 +1447,9 @@
     async function validateSelectedExcel() {
       const path = $("inputExcel").value.trim();
       const banner = $("excelValidation");
-      if (!path) {
+      if (!path || !hasApi()) {
         state.excelValid = false;
         banner.classList.remove("show");
-        refreshRunButton();
-        return;
-      }
-      if (!hasApi()) {
-        state.excelValid = true;
         refreshRunButton();
         return;
       }
@@ -1483,17 +1477,10 @@
         opt.textContent = name === "default" ? "default（默认环境）" : name;
         sel.appendChild(opt);
       }
-      sel.value = activeName && list.includes(activeName) ? activeName : list[0];
+      sel.value = activeName || "default";
     }
 
     async function initApp() {
-      if (!hasApi()) {
-        // 离线视觉预览兜底数据
-        populateProfiles(["4", "账号A"], "4");
-        $("chromeBadgeText").textContent = "Chrome 已就绪";
-        syncPlatformUI();
-        return;
-      }
       const boot = await window.pywebview.api.get_initial_state();
       populateProfiles(boot.profiles, boot.settings.profile || "default");
       $("chromeBadge").dataset.ok = String(Boolean(boot.chrome_ok));
@@ -1522,13 +1509,7 @@
 
     $("btnCreateProfile").addEventListener("click", async () => {
       const name = $("newProfileInput").value.trim();
-      if (!name) return;
-      if (!hasApi()) {
-        populateProfiles([name], name);
-        $("newProfileInput").value = "";
-        $("newProfileBox").classList.remove("open");
-        return;
-      }
+      if (!name || !hasApi()) return;
       const res = await window.pywebview.api.create_profile(name);
       if (!res.ok) {
         showToast(res.error);
@@ -1554,8 +1535,12 @@
       refreshRunButton();
     });
 
-    $("modeVisible").addEventListener("click", () => setHeadless(false));
-    $("modeHeadless").addEventListener("click", () => setHeadless(true));
+    for (const [id, headless] of [["modeVisible", false], ["modeHeadless", true]]) {
+      $(id).addEventListener("click", () => {
+        setHeadless(headless);
+        persistSettings();
+      });
+    }
 
     $("btnOpenChrome").addEventListener("click", async () => {
       if (!hasApi()) return;
@@ -1677,24 +1662,32 @@
       });
     });
 
-    $("btnCopyLogs").addEventListener("click", async () => {
-      const text = state.logs.map((x) => x.text).join("\n");
-      if (hasApi()) {
-        await window.pywebview.api.copy_text(text);
-      } else if (navigator.clipboard) {
-        await navigator.clipboard.writeText(text);
+    async function copyText(text, successMessage) {
+      try {
+        if (hasApi()) {
+          const res = await window.pywebview.api.copy_text(text);
+          if (!res.ok) {
+            showToast(res.error);
+            return;
+          }
+        } else {
+          await navigator.clipboard.writeText(text);
+        }
+        showToast(successMessage);
+      } catch {
+        showToast("复制失败，请检查剪贴板是否可用");
       }
-      showToast("已复制全部日志");
+    }
+
+    $("btnCopyLogs").addEventListener("click", async () => {
+      await copyText(state.logs.map((x) => x.text).join("\n"), "已复制全部日志");
     });
 
     $("btnCopyFailures").addEventListener("click", async () => {
       const text = state.failures
         .map((f) => `第 ${f.excel_row} 行 | ${f.package} | ${f.platform} | 卡点=${f.step} | ${f.error}`)
         .join("\n");
-      if (hasApi()) {
-        await window.pywebview.api.copy_text(text);
-      }
-      showToast("已复制异常明细");
+      await copyText(text, "已复制异常明细");
     });
 
     $("btnClearLogs").addEventListener("click", () => {
@@ -1729,9 +1722,6 @@
 
     window.addEventListener("pywebviewready", bootFromApi);
     bootFromApi();
-    setTimeout(() => {
-      if (!window.pywebview && !window.chrome?.webview) initApp();
-    }, 2000);
   </script>
 </body>
 </html>

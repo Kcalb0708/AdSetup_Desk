@@ -1,4 +1,4 @@
-"""AppLovin MAX：纯 Python Playwright 实现，按行创建 Banner 和 Interstitial 并返回唯一双 ID。"""
+"""AppLovin MAX：按所选广告格式创建广告单元，并读取对应的 ID。"""
 from __future__ import annotations
 
 import asyncio
@@ -11,9 +11,7 @@ from playwright.async_api import Frame, Locator, Page, expect
 
 from ad_shenbao.excel_io import AppRow, MAX_AD_TYPE_COLUMNS
 
-READY = True
 URL = "https://max.applovin.com/o/mediation/ad_units"
-ALL_AD_TYPES: tuple[str, ...] = ("REWARD", "INTER", "BANNER")
 DEFAULT_AD_TYPES: tuple[str, ...] = ("REWARD", "INTER")
 
 _AD_FORMAT_SELECTORS: dict[str, str] = {

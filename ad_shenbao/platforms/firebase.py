@@ -12,10 +12,9 @@ from playwright.async_api import Page, Response, TimeoutError as PlaywrightTimeo
 
 from ad_shenbao.excel_io import AppRow
 
-READY = True
 URL = "https://console.firebase.google.com/"
 
-FIRST_PROJECT_LINK = 'a[href*="/project/"][href$="/overview"]:visible'
+FIRST_PROJECT_LINK = 'landing-entity-table-row a.entity-table-row-title-wrapper:visible'
 ADD_APP_BTN = '[data-test-id="add-app-button"]'
 PLATFORM_BAR = '[data-test-id="p9e-add-apps"]'
 DOWNLOAD_BTN = '[data-test-id="download-artifact"]'

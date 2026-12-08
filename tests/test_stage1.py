@@ -12,6 +12,7 @@ import unittest
 import zipfile
 from contextlib import asynccontextmanager
 from pathlib import Path
+from unittest.mock import AsyncMock, patch
 
 from openpyxl import Workbook, load_workbook
 from playwright.async_api import async_playwright, expect
@@ -312,13 +313,26 @@ class Stage1Tests(unittest.TestCase):
                             window.bootCalls++;
                             return {profiles: ['test-profile'], settings: {profile: 'test-profile'}, chrome_ok: true};
                         };
-                        window.pywebview.api.save_settings = async () => ({ok: true});
+                        window.savedSettings = [];
+                        window.pywebview.api.save_settings = async s => window.savedSettings.push(s);
                         window.dispatchEvent(new Event('pywebviewready'));
                         window.dispatchEvent(new Event('pywebviewready'));
                     }""")
                     await expect(badge).to_have_text("Chrome 已就绪")
                     await expect(page.locator("#profileSelect")).to_have_value("test-profile")
                     self.assertEqual(await page.evaluate("window.bootCalls"), 1)
+                    self.assertEqual(await page.evaluate("window.savedSettings.length"), 0)
+                    await page.locator("#modeHeadless").click()
+                    self.assertTrue(await page.evaluate("window.savedSettings.at(-1).headless"))
+                    await page.evaluate("""() => {
+                        window.__onLog('测试日志');
+                        window.pywebview.api.copy_text = async () => ({ok: false, error: '剪贴板被占用'});
+                    }""")
+                    await page.locator("#btnCopyLogs").click()
+                    await expect(page.locator("#toast")).to_have_text("剪贴板被占用")
+                    await page.evaluate("window.pywebview.api.copy_text = async () => ({ok: true})")
+                    await page.locator("#btnCopyLogs").click()
+                    await expect(page.locator("#toast")).to_have_text("已复制全部日志")
                 finally:
                     await browser.close()
 
@@ -405,9 +419,12 @@ class Stage1Tests(unittest.TestCase):
         """离线验证 Firebase：从首页点击第一个项目进入概览页 -> 按渠道点选 Android/iOS -> 下载配置并回到概览页。"""
         landing_html = """
         <div class="entity-table-rows-container">
-          <a hidden href="/project/hidden-project/overview">Hidden project</a>
+          <landing-entity-table-row class="entity-table-row" hidden>
+            <a class="entity-table-row-title-wrapper" href="/project/hidden-project/overview">Hidden project</a>
+          </landing-entity-table-row>
           <landing-entity-table-row class="entity-table-row">
-            <a class="fire-router-link-host entity-table-row-title-wrapper fire-popover-trigger" aria-label="打开“Demo Project”" href="/project/demo-project/overview">
+            <a class="fire-router-link-host entity-table-row-title-wrapper fire-popover-trigger" aria-label="打开“Demo Project”"
+               href="/" onclick="event.preventDefault(); location.assign('/project/demo-project/overview')">
               <span class="entity-table-title-text">Demo Project</span>
               <span class="entity-table-subtitle">demo-project</span>
             </a>
@@ -607,9 +624,6 @@ class Stage1Tests(unittest.TestCase):
                     page = await context.new_page()
                     clip = {"val": ""}
 
-                    async def read_from_page() -> str:
-                        return clip["val"]
-
                     # 将点击复制写入内存 clip（避免单元测试改动用户真实剪贴板）
                     await page.expose_function("__setClip", lambda v: clip.__setitem__("val", v))
                     await page.add_init_script(
@@ -626,7 +640,20 @@ class Stage1Tests(unittest.TestCase):
                         read_clipboard=lambda: clip["val"],
                     )
                     self.assertEqual(k1, "DEV_KEY_MATCH_222")
+                    self.assertNotIn(k1, "\n".join(logs))
                     self.assertTrue(any("选中匹配包名的应用" in s for s in logs))
+
+                    # 连续复制相同的 Key：模拟系统序号延后更新，不能提前读取旧内容。
+                    if sys.platform == "win32":
+                        with (
+                            patch.object(ctypes.windll.user32, "GetClipboardSequenceNumber",
+                                         side_effect=[41, 41, 42]) as sequence,
+                            patch("ad_shenbao.platforms.appsflyer._read_clipboard",
+                                  side_effect=lambda: k1 if sequence.call_count == 3 else "stale") as reader,
+                        ):
+                            repeated = await run_appsflyer_row(page, AppRow(2, "Matched App", "com.example.matchedapp", "android"))
+                        self.assertEqual(repeated, k1)
+                        reader.assert_called_once_with()
 
                     # 2. 新应用未出现在下拉列表时，回退选首个应用读取账号 Dev Key
                     logs.clear()
@@ -638,7 +665,17 @@ class Stage1Tests(unittest.TestCase):
                         read_clipboard=lambda: clip["val"],
                     )
                     self.assertEqual(k2, "DEV_KEY_FIRST_111")
+                    self.assertNotIn(k2, "\n".join(logs))
                     self.assertTrue(any("选中首个应用读取账号 Dev Key" in s for s in logs))
+
+                    await page.route(
+                        "https://hq1.appsflyer.com/apps/settings*",
+                        lambda route: route.fulfill(status=403, body="Access denied"),
+                    )
+                    logs.clear()
+                    with self.assertRaisesRegex(RuntimeError, "^AppsFlyer 应用设置页返回 HTTP 403$"):
+                        await run_appsflyer_row(page, AppRow(4, "Demo", "com.example.demo", "android"), log=logs.append)
+                    self.assertEqual(len(logs), 1)
                 finally:
                     await browser.close()
 
@@ -670,22 +707,31 @@ class Stage1Tests(unittest.TestCase):
                             yield context
 
                         logs: list[str] = []
-                        report = await run_batch(
-                            ("firebase", "admob"),
-                            src,
-                            out,
-                            folder / "prof",
-                            on_log=logs.append,
-                            context_factory=fake_ctx,
-                        )
-                        self.assertEqual(report.succeeded_tasks, 1)
+                        progress = []
+                        with patch("ad_shenbao.platforms.appsflyer.run_appsflyer_row",
+                                   new=AsyncMock(return_value="test-only-dev-key")):
+                            report = await run_batch(
+                                ("firebase", "appsflyer", "admob"),
+                                src,
+                                out,
+                                folder / "prof",
+                                on_log=logs.append,
+                                on_progress=progress.append,
+                                context_factory=fake_ctx,
+                            )
+                        self.assertEqual(report.succeeded_tasks, 2)
                         self.assertEqual(len(report.failed_tasks), 1)
                         self.assertEqual(report.failed_tasks[0].platform, "firebase")
-                        self.assertTrue(any("执行汇总：成功 1/2，失败 1" in line for line in logs))
+                        self.assertTrue(any("执行汇总：成功 2/3，失败 1" in line for line in logs))
+                        self.assertNotIn("test-only-dev-key", "\n".join(logs))
+                        self.assertNotIn("test-only-dev-key", str(progress))
+                        self.assertTrue(any(p["step"].startswith("跳过") for p in progress if p["platform"] == "firebase"))
+                        self.assertEqual((progress[-1]["step"], progress[-1]["done_tasks"]), ("已完成", 3))
                         wb = load_workbook(out, read_only=True)
                         try:
                             data = list(wb.worksheets[0].values)
                             row2 = dict(zip(data[0], data[1]))
+                            self.assertEqual(row2["AF识别码"], "test-only-dev-key")
                         finally:
                             wb.close()
                         self.assertEqual(row2["ADMOB_APP_ID"], "ca-app-pub-1234567890123456~1000000001")

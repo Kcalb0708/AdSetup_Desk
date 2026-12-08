@@ -2,13 +2,11 @@
 from __future__ import annotations
 
 import asyncio
-import ctypes
 import json
 import os
 import subprocess
 import sys
 import threading
-from ctypes import wintypes
 from pathlib import Path
 from typing import Any
 
@@ -51,7 +49,7 @@ def _load_settings() -> dict[str, Any]:
         data = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(data, dict):
             defaults.update(data)
-    except Exception:
+    except (OSError, ValueError):
         pass
     return defaults
 
@@ -60,39 +58,6 @@ def _save_settings(data: dict[str, Any]) -> None:
     path = _settings_file()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-
-
-def _set_windows_clipboard(text: str) -> None:
-    if sys.platform != "win32":
-        return
-    user32 = ctypes.windll.user32
-    kernel32 = ctypes.windll.kernel32
-    user32.OpenClipboard.argtypes = [wintypes.HWND]
-    user32.OpenClipboard.restype = wintypes.BOOL
-    user32.EmptyClipboard.argtypes = []
-    user32.EmptyClipboard.restype = wintypes.BOOL
-    user32.SetClipboardData.argtypes = [wintypes.UINT, ctypes.c_void_p]
-    user32.SetClipboardData.restype = ctypes.c_void_p
-    user32.CloseClipboard.argtypes = []
-    user32.CloseClipboard.restype = wintypes.BOOL
-    kernel32.GlobalAlloc.argtypes = [wintypes.UINT, ctypes.c_size_t]
-    kernel32.GlobalAlloc.restype = ctypes.c_void_p
-    kernel32.GlobalLock.argtypes = [ctypes.c_void_p]
-    kernel32.GlobalLock.restype = ctypes.c_void_p
-    kernel32.GlobalUnlock.argtypes = [ctypes.c_void_p]
-    kernel32.GlobalUnlock.restype = wintypes.BOOL
-
-    encoded = (text + "\x00").encode("utf-16-le")
-    hglobal = kernel32.GlobalAlloc(0x0002, len(encoded))
-    ptr = kernel32.GlobalLock(hglobal)
-    ctypes.memmove(ptr, encoded, len(encoded))
-    kernel32.GlobalUnlock(hglobal)
-    if user32.OpenClipboard(None):
-        try:
-            user32.EmptyClipboard()
-            user32.SetClipboardData(13, hglobal)
-        finally:
-            user32.CloseClipboard()
 
 
 class DesktopApi:
@@ -147,7 +112,7 @@ class DesktopApi:
     def open_login_chrome(self, profile_name: str, platforms: list[str]) -> dict[str, Any]:
         try:
             profile_dir = resolve_profile_dir(profile_name)
-            msg = launch_work_window(profile_dir, platforms or list(ALL_PLATFORMS), with_debug=True)
+            msg = launch_work_window(profile_dir, platforms)
             return {"ok": True, "message": msg}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
@@ -251,7 +216,7 @@ class DesktopApi:
                         output_excel,
                         profile_dir,
                         firebase_project=firebase_project,
-                        max_ad_types=max_types or applovin_max.DEFAULT_AD_TYPES,
+                        max_ad_types=max_types,
                         headless=headless,
                         stop_event=self._stop_event,
                         on_log=lambda line: self._push("__onLog", line),
@@ -290,7 +255,16 @@ class DesktopApi:
         return {"ok": True}
 
     def copy_text(self, text: str) -> dict[str, Any]:
-        _set_windows_clipboard(text)
+        if sys.platform != "win32" or self._window is None:
+            return {"ok": False, "error": "系统剪贴板不可用"}
+        from System import Action
+        from System.Windows.Forms import Clipboard
+
+        try:
+            # WinForms 剪贴板必须从 STA 线程调用，桥接方法运行在工作线程。
+            self._window.native.Invoke(Action(lambda: Clipboard.SetText(text) if text else Clipboard.Clear()))
+        except Exception as exc:
+            return {"ok": False, "error": f"系统剪贴板写入失败（{type(exc).__name__}）"}
         return {"ok": True}
 
     def open_result_file(self, path_str: str) -> dict[str, Any]:

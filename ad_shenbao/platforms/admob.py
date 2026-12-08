@@ -8,7 +8,6 @@ from playwright.async_api import Page
 
 from ad_shenbao.excel_io import AppRow
 
-READY = True
 URL = "https://admob.google.com/v2/apps/list"
 ROOT = "#app-mgmt-child-container"
 SETUP = f"{ROOT} app-creation-form start-setup"

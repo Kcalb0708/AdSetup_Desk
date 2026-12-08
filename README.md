@@ -2,6 +2,12 @@
 
 Windows 四平台广告与应用配置工作台。导入一份 Excel 表格，勾选需要处理的平台，AdSetup Desk 会在本机 Google Chrome 中按行执行操作，并把 ID 或配置附件写入结果表副本。支持桌面界面和命令行。
 
+## 下载 Windows 版
+
+[下载 Windows x64 单文件 EXE](https://github.com/Kcalb0708/AdSetup_Desk/releases/latest/download/AdSetup-Desk-Windows-x64.exe) · [查看最新发布说明](https://github.com/Kcalb0708/AdSetup_Desk/releases/latest)
+
+下载后双击 `AdSetup-Desk-Windows-x64.exe` 即可启动。运行需要 Google Chrome 和 Microsoft Edge WebView2 Runtime。
+
 ## 支持的平台
 
 | 平台 | 执行内容 | 结果列 |
@@ -35,6 +41,8 @@ $python = './.venv/Scripts/python.exe'
 | 无头静默 | 先关闭同一工作环境的可见 Chrome 窗口，再开始任务。程序自动连接无头 Chrome，任务结束后关闭浏览器。 |
 
 工作环境保存在 `%LOCALAPPDATA%/AutoAdShenbao/profiles/<环境名>`，每个环境使用独立的 Chrome 用户数据目录。
+
+运行 Firebase 时填写目标项目 ID 或概览链接，可以直接打开项目，适用于控制台首页未显示项目列表的情况。
 
 ## Excel 输入与结果
 
@@ -76,10 +84,10 @@ $python = './.venv/Scripts/python.exe'
 
 ```powershell
 & $python -m pip install pyinstaller
-& $python -X utf8 -m PyInstaller './四平台广告自动申报.spec'
+./build_exe.ps1 -Python $python
 ```
 
-构建产物位于 `dist/四平台广告自动申报/`，启动其中的 `四平台广告自动申报.exe`。分发时保留整个文件夹，EXE 需要同目录的 `_internal` 资源。运行打包版的电脑仍需安装 Chrome 和 WebView2 Runtime。
+脚本生成单文件 `build/四平台广告自动申报.exe`，双击即可启动。Python 运行库、Playwright 驱动和界面资源均已打入 EXE。
 
 ## 开发与测试
 
