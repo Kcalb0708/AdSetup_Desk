@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 
 from playwright.async_api import Frame, Locator, Page, expect
 
-from ad_shenbao.excel_io import AppRow, MAX_AD_TYPE_COLUMNS
+from ad_shenbao.excel_io import AppRow, MAX_AD_TYPE_COLUMNS, MAX_KEY_COLUMNS
 
 URL = "https://max.applovin.com/o/mediation/ad_units"
 DEFAULT_AD_TYPES: tuple[str, ...] = ("REWARD", "INTER")
@@ -208,14 +208,176 @@ async def create_unit(
     log(f"[{ad_type}] 保存成功并已返回列表")
 
 
+KEYS_URL = "https://max.applovin.com/o/account?r=3#keys"
+_KEY_SELECTORS: tuple[tuple[str, str], ...] = tuple(zip(MAX_KEY_COLUMNS, ("#sdk_key", "#safedk_key"), strict=True))
+_KEY_LABEL_FALLBACKS: dict[str, tuple[str, ...]] = {
+    MAX_KEY_COLUMNS[0]: ("SDK Key",),
+    MAX_KEY_COLUMNS[1]: ("Ad Review Key", "SafeDK Key"),
+}
+_KEYS_TAB_SELECTOR = (
+    'a[href$="#keys"], a[href*="/account/keys"], a[href*="/keys"], '
+    '[role="tab"]:has-text("Keys"), nav a:text-is("Keys"), nav button:text-is("Keys"), '
+    'a:text-is("Keys"), button:text-is("Keys")'
+)
+
+
+async def _read_locator_value(loc: Locator) -> str:
+    tag = (await loc.evaluate("el => el.tagName.toLowerCase()")).strip()
+    if tag in {"input", "textarea"}:
+        return (await loc.input_value()).strip()
+    return _clean(await loc.text_content())
+
+
+async def _extract_keys_from_frame(frame: Frame) -> tuple[dict[str, str], bool]:
+    """尝试从单个 frame 读取 SDK Key 与 Ad Review Key，返回 (已读键值对, 是否发现了密钥输入框)。"""
+    found: dict[str, str] = {}
+    saw_field = False
+
+    for column, selector in _KEY_SELECTORS:
+        loc = frame.locator(selector).first
+        try:
+            if await loc.count() == 0:
+                continue
+            saw_field = True
+            value = await _read_locator_value(loc)
+            if value:
+                found[column] = value
+        except Exception:
+            continue
+
+    if len(found) == len(MAX_KEY_COLUMNS):
+        return found, saw_field
+
+    # 兜底：若页面改为无固定 ID 的新版 DOM，按 "SDK Key" / "Ad Review Key" 标签邻近控件读取
+    for column in MAX_KEY_COLUMNS:
+        if column in found:
+            continue
+        for label_text in _KEY_LABEL_FALLBACKS[column]:
+            try:
+                value = await frame.evaluate(
+                    """(targetLabel) => {
+                        const norm = s => (s || '').replace(/\\s+/g, ' ').trim().toLowerCase();
+                        const want = norm(targetLabel);
+                        const readEl = (node) => {
+                            if (!node) return '';
+                            if ('value' in node && typeof node.value === 'string' && node.value.trim()) return node.value.trim();
+                            const inp = node.querySelector && node.querySelector('input, textarea');
+                            if (inp && inp.value && inp.value.trim()) return inp.value.trim();
+                            const code = node.querySelector && node.querySelector('code, pre');
+                            if (code && code.textContent && code.textContent.trim()) return code.textContent.trim();
+                            return '';
+                        };
+                        const nodes = document.querySelectorAll('label, th, dt, span, div, h3, h4, p');
+                        for (const el of nodes) {
+                            if (el.children.length > 2) continue;
+                            if (norm(el.textContent) !== want) continue;
+                            if (el.tagName === 'LABEL' && el.htmlFor) {
+                                const v = readEl(document.getElementById(el.htmlFor));
+                                if (v) return v;
+                            }
+                            const sib = readEl(el.nextElementSibling);
+                            if (sib) return sib;
+                            let box = el;
+                            for (let depth = 0; depth < 3 && box; depth++, box = box.parentElement) {
+                                if (/^(TABLE|TBODY|DL|FORM|MAIN|BODY)$/i.test(box.tagName)) break;
+                                const boxText = norm(box.textContent);
+                                if (boxText.includes('sdk key') && (boxText.includes('ad review key') || boxText.includes('safedk key'))) break;
+                                const v = readEl(box);
+                                if (v) return v;
+                            }
+                        }
+                        return '';
+                    }""",
+                    label_text,
+                )
+                if isinstance(value, str) and value.strip():
+                    saw_field = True
+                    found[column] = value.strip()
+                    break
+            except Exception:
+                continue
+
+    return found, saw_field
+
+
+async def _try_open_keys_tab(page: Page) -> bool:
+    for frame in page.frames:
+        try:
+            tab = frame.locator(_KEYS_TAB_SELECTOR).first
+            if await tab.count() > 0 and await tab.is_visible():
+                await tab.click(timeout=3000)
+                return True
+        except Exception:
+            continue
+    return False
+
+
+async def read_account_keys(page: Page, *, timeout: float = 30.0) -> dict[str, str]:
+    await page.goto(KEYS_URL, wait_until="domcontentloaded", timeout=30000)
+    deadline = time.monotonic() + timeout
+    clicked_tab = False
+    tab_retry_at = time.monotonic() + 3.0
+    last_found: dict[str, str] = {}
+    saw_any_field = False
+
+    while time.monotonic() < deadline:
+        cur_path = urlsplit(page.url).path.lower()
+        if any(token in cur_path for token in ("/login", "/signin", "/sign-in")):
+            raise RuntimeError("MAX 会话未登录或已跳转到登录页，请先在登录窗口完成登录")
+
+        merged: dict[str, str] = {}
+        for frame in list(page.frames):
+            try:
+                part, saw = await _extract_keys_from_frame(frame)
+            except Exception:
+                continue
+            if saw:
+                saw_any_field = True
+            merged.update(part)
+
+        if merged:
+            last_found = merged
+        if all(merged.get(col) for col in MAX_KEY_COLUMNS):
+            return {col: merged[col] for col in MAX_KEY_COLUMNS}
+
+        if not clicked_tab and time.monotonic() >= tab_retry_at:
+            clicked_tab = await _try_open_keys_tab(page)
+
+        await asyncio.sleep(0.25)
+
+    if saw_any_field:
+        missing = [col for col in MAX_KEY_COLUMNS if not last_found.get(col)]
+        raise RuntimeError(f"MAX 账号未提供 {' / '.join(missing)}，请检查账号 Keys 页面")
+
+    frame_summary: list[str] = []
+    for frame in list(page.frames):
+        try:
+            el = await frame.frame_element()
+            fid = await el.get_attribute("id") or ""
+        except Exception:
+            fid = ""
+        path = urlsplit(frame.url).path or frame.url
+        frame_summary.append(f"{fid or '(no-id)'}:{path}")
+    cur = f"{urlsplit(page.url).netloc}{urlsplit(page.url).path}"
+    raise RuntimeError(
+        f"等待 MAX 账号 Keys 页面超时（当前页={cur}，已加载 frame={', '.join(frame_summary[:6]) or '无'}）"
+    )
+
+
 async def run_max_row(
     page: Page,
     row: AppRow,
     *,
     ad_types: Sequence[str] = DEFAULT_AD_TYPES,
+    account_keys: dict[str, str] | None = None,
     log: Callable[[str], None] = lambda _: None,
 ) -> dict[str, str]:
     selected_types = normalize_ad_types(ad_types)
+    if account_keys is None:
+        account_keys = {}
+    if not account_keys:
+        log("打开 MAX 账号 Keys 页面并读取 SDK Key 和 Ad Review Key")
+        account_keys.update(await read_account_keys(page))
 
     # 首步无条件跳转到列表页，避免停留在旧表单/筛选状态导致误判
     log(f"打开 MAX 广告单元列表：{URL}")
@@ -278,7 +440,7 @@ async def run_max_row(
                 if all(len(found_ids[t]) == 1 for t in selected_types):
                     picked = {t: next(iter(found_ids[t])) for t in selected_types}
                     if len(set(picked.values())) == len(selected_types):
-                        return {MAX_AD_TYPE_COLUMNS[t]: picked[t] for t in selected_types}
+                        return {**account_keys, **{MAX_AD_TYPE_COLUMNS[t]: picked[t] for t in selected_types}}
         await asyncio.sleep(0.2)
 
     raise RuntimeError(f"MAX 未确认唯一的 {' / '.join(selected_types)} ID，请核对列表、重复记录及分页")

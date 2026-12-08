@@ -216,6 +216,7 @@ class DesktopApi:
                         output_excel,
                         profile_dir,
                         firebase_project=firebase_project,
+                        fill_values=payload.get("fill_values"),
                         max_ad_types=max_types,
                         headless=headless,
                         stop_event=self._stop_event,
@@ -289,12 +290,12 @@ def launch_desktop() -> None:
     api = DesktopApi()
     html_file = _resource_path("ad_shenbao/ui/index.html")
     window = webview.create_window(
-        "四平台广告自动申报",
+        "四平台广告自动申报 · by Kcalb",
         url=html_file.as_uri(),
         js_api=api,
-        width=1180,
-        height=820,
-        min_size=(920, 640),
+        width=1020,
+        height=680,
+        min_size=(900, 620),
         background_color="#F4F6F9",
     )
     api._set_window(window)

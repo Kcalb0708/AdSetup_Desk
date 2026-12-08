@@ -1,0 +1,94 @@
+{
+    "title": "2026/12/7 11:13:56 录制的内容",
+    "steps": [
+        {
+            "type": "setViewport",
+            "width": 1577,
+            "height": 945,
+            "deviceScaleFactor": 1,
+            "isMobile": false,
+            "hasTouch": false,
+            "isLandscape": false
+        },
+        {
+            "type": "navigate",
+            "url": "https://hq1.appsflyer.com/apps/settings?appId=com.arrowmazeescape.dougame",
+            "assertedEvents": [
+                {
+                    "type": "navigation",
+                    "url": "https://hq1.appsflyer.com/apps/settings?appId=com.arrowmazeescape.dougame",
+                    "title": "AppsFlyer"
+                }
+            ]
+        },
+        {
+            "type": "navigate",
+            "url": "https://hq1.appsflyer.com/apps/settings",
+            "assertedEvents": [
+                {
+                    "type": "navigation",
+                    "url": "https://hq1.appsflyer.com/apps/settings",
+                    "title": "AppsFlyer"
+                }
+            ]
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "div.AFSelect-labelWrapper > div"
+                ],
+                [
+                    "xpath///*[@data-qa-id=\"select-button\"]/div[1]/div"
+                ],
+                [
+                    "pierce/div.AFSelect-labelWrapper > div"
+                ]
+            ],
+            "offsetY": 11,
+            "offsetX": 224
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "aria/Mahjong Master：Daily Puzzle[role=\"button\"]",
+                    "aria/[role=\"generic\"]"
+                ],
+                [
+                    "[data-qa-id='option-4'] > [data-qa-id='select-option-value'] > div"
+                ],
+                [
+                    "xpath///*[@data-qa-id=\"select-option-value\"]/div"
+                ],
+                [
+                    "pierce/[data-qa-id='option-4'] > [data-qa-id='select-option-value'] > div"
+                ],
+                [
+                    "text/com.mahjong.dougame"
+                ]
+            ],
+            "offsetY": 4,
+            "offsetX": 96
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "main path:nth-of-type(2)"
+                ],
+                [
+                    "xpath///*[@data-qa-id=\"svg-icon\"]/path[2]"
+                ],
+                [
+                    "pierce/main path:nth-of-type(2)"
+                ]
+            ],
+            "offsetY": 1.333343505859375,
+            "offsetX": 3.66668701171875
+        }
+    ]
+}

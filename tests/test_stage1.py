@@ -359,13 +359,19 @@ class Stage1Tests(unittest.TestCase):
                     browser = await pw.chromium.launch(headless=True)
                     context = await browser.new_context()
                     try:
+                        key_visits = []
                         async def route_handler(route):
                             url = route.request.url
                             fixtures = {
+                                "https://max.applovin.com/o/account?r=3": '<iframe id="__account___account_general_basic_info" src="/account-keys-test"></iframe>',
+                                "https://max.applovin.com/account-keys-test": '<div id="keys_section"><input id="sdk_key" value="test-sdk"><input id="safedk_key" value="test-review"></div>',
                                 "https://max.applovin.com/o/mediation/ad_units": f'<iframe id="{FRAME_ID}" src="/mediation/ad_units"></iframe>',
                                 "https://max.applovin.com/mediation/ad_units": MAX_FRAME_HTML,
                                 "https://admob.google.com/v2/apps/list": ADMOB_HTML,
                             }
+                            url = url.split("#")[0]
+                            if url.endswith("/o/account?r=3"):
+                                key_visits.append(url)
                             if url in fixtures:
                                 await route.fulfill(content_type="text/html; charset=utf-8", body=fixtures[url])
                             else:
@@ -383,6 +389,7 @@ class Stage1Tests(unittest.TestCase):
                             out,
                             folder / "prof",
                             max_ad_types=("REWARD", "INTER", "BANNER"),
+                            fill_values={"广告变现源": "=示例", "隐私链接": "https://example.com/privacy", "用户条款": "https://example.com/terms"},
                             context_factory=fake_ctx,
                         )
                         self.assertEqual(report.total_rows, 2)
@@ -399,6 +406,14 @@ class Stage1Tests(unittest.TestCase):
                             wb.close()
 
                         self.assertEqual(r2["自定义列"], "keep-1")
+                        self.assertEqual(len(key_visits), 1)
+                        for row in (r2, r4):
+                            self.assertEqual(row["Apploving  SDK Key"], "test-sdk")
+                            self.assertEqual(row["Ad Review Key"], "test-review")
+                            self.assertEqual(row["广告变现源"], "=示例")
+                            self.assertEqual(row["隐私链接"], "https://example.com/privacy")
+                            self.assertEqual(row["用户条款"], "https://example.com/terms")
+                        self.assertIsNone(data[2][headers.index("广告变现源")])
                         self.assertEqual(r2["REWARD Ad Unit ID"], "0000000000000001")
                         self.assertEqual(r2["INTER Ad Unit ID"], "0000000000000002")
                         self.assertEqual(r2["banner Ad Unit ID"], "0000000000000003")
@@ -411,6 +426,65 @@ class Stage1Tests(unittest.TestCase):
                         self.assertEqual(r4["ADMOB_APP_ID"], "ca-app-pub-1234567890123456~1000000002")
                     finally:
                         await browser.close()
+
+        loop_factory = asyncio.ProactorEventLoop if sys.platform == "win32" else None
+        asyncio.run(_run(), loop_factory=loop_factory)
+
+    def test_max_read_account_keys_resilient_frames_and_tab_click(self):
+        """验证 MAX 账号 Keys 读取：支持异名/隐藏 iframe、异步填值以及需点击 Keys 标签页的场景。"""
+        from ad_shenbao.platforms.applovin_max import read_account_keys
+
+        async def _run():
+            async with async_playwright() as pw:
+                browser = await pw.chromium.launch(headless=True)
+                context = await browser.new_context()
+                try:
+                    # 场景 1：不同 iframe ID + 隐藏 #keys_section + 异步填充输入值
+                    page1 = await context.new_page()
+                    await page1.route(
+                        "https://max.applovin.com/o/account*",
+                        lambda route: route.fulfill(
+                            content_type="text/html; charset=utf-8",
+                            body='<iframe id="__account___account_general_keys" src="/keys-async"></iframe>',
+                        ),
+                    )
+                    await page1.route(
+                        "https://max.applovin.com/keys-async",
+                        lambda route: route.fulfill(
+                            content_type="text/html; charset=utf-8",
+                            body=(
+                                '<div id="keys_section" style="display:none">'
+                                '<input id="sdk_key" value=""><input id="safedk_key" value="">'
+                                '</div><script>setTimeout(()=>{'
+                                'document.querySelector("#sdk_key").value="sdk-async-1";'
+                                'document.querySelector("#safedk_key").value="review-async-2";'
+                                '}, 300);</script>'
+                            ),
+                        ),
+                    )
+                    res1 = await read_account_keys(page1, timeout=6.0)
+                    self.assertEqual(res1, {"Apploving  SDK Key": "sdk-async-1", "Ad Review Key": "review-async-2"})
+                    await page1.close()
+
+                    # 场景 2：首屏停在 Basic Info，需点击 Keys 标签后以无固定 ID 的标签邻近 DOM 呈现密钥
+                    page2 = await context.new_page()
+                    await page2.route(
+                        "https://max.applovin.com/o/account*",
+                        lambda route: route.fulfill(
+                            content_type="text/html; charset=utf-8",
+                            body=(
+                                '<nav><a href="#keys" onclick="openKeys()">Keys</a></nav><div id="host">Basic Info</div>'
+                                '<script>function openKeys(){document.querySelector("#host").innerHTML='
+                                "'<dl><dt>SDK Key</dt><dd><code>sdk-tab-3</code></dd>"
+                                "<dt>Ad Review Key</dt><dd><code>review-tab-4</code></dd></dl>';}</script>"
+                            ),
+                        ),
+                    )
+                    res2 = await read_account_keys(page2, timeout=8.0)
+                    self.assertEqual(res2, {"Apploving  SDK Key": "sdk-tab-3", "Ad Review Key": "review-tab-4"})
+                    await page2.close()
+                finally:
+                    await browser.close()
 
         loop_factory = asyncio.ProactorEventLoop if sys.platform == "win32" else None
         asyncio.run(_run(), loop_factory=loop_factory)

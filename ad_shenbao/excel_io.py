@@ -18,6 +18,8 @@ from ad_shenbao.ole_embed import OleAttachment, embed_ole_attachments
 _WORKBOOK_ATTACHMENTS: WeakKeyDictionary[Workbook, dict[tuple[int, int], OleAttachment]] = WeakKeyDictionary()
 
 Channel = Literal["android", "ios", "fireos"]
+MANUAL_COLUMNS = ("广告变现源", "隐私链接", "用户条款")
+MAX_KEY_COLUMNS = ("Apploving  SDK Key", "Ad Review Key")
 
 MAX_AD_TYPE_COLUMNS: dict[str, str] = {
     "REWARD": "REWARD Ad Unit ID",
@@ -138,6 +140,8 @@ def prepare_output_workbook(
     platforms: Sequence[str],
     *,
     max_ad_types: Sequence[str] = ("REWARD", "INTER"),
+    rows: Sequence[AppRow] = (),
+    fill_values: dict[str, str] | None = None,
 ) -> tuple[Workbook, dict[str, int]]:
     """基于输入表生成结果副本，保留全部原有列并在末尾追加缺失的输出列。"""
     if input_path.resolve() == output_path.resolve():
@@ -145,7 +149,7 @@ def prepare_output_workbook(
     output_columns: list[str] = []
     for platform in platforms:
         cols = (
-            tuple(MAX_AD_TYPE_COLUMNS[t] for t in max_ad_types)
+            (*MAX_KEY_COLUMNS, *(MAX_AD_TYPE_COLUMNS[t] for t in max_ad_types))
             if platform == "applovin_max"
             else PLATFORM_OUTPUT_COLUMNS[platform]
         )
@@ -153,6 +157,8 @@ def prepare_output_workbook(
             if col not in output_columns:
                 output_columns.append(col)
 
+    manual = {key: fill_values[key].strip() for key in MANUAL_COLUMNS if fill_values and fill_values.get(key, "").strip()}
+    output_columns.extend(manual)
     wb = load_workbook(input_path)
     ws = wb.worksheets[0]
 
@@ -171,6 +177,11 @@ def prepare_output_workbook(
             last_non_empty_col += 1
             ws.cell(row=1, column=last_non_empty_col, value=col_name)
             col_map[col_name] = last_non_empty_col
+
+    for row in rows:
+        for key, value in manual.items():
+            cell = ws.cell(row=row.excel_row, column=col_map[key], value=value)
+            cell.data_type = "s"
 
     # 开浏览器前即落盘一次，确保目标路径可写且未占用
     _save_atomic(wb, output_path)
@@ -257,8 +268,8 @@ def export_template(output_path: Path) -> Path:
     guide.append(["包名", "用户填写", "Android 包名或 iOS Bundle ID"])
     guide.append(["渠道", "用户填写", "android / ios（仅 MAX 独跑支持 fireos）"])
     guide.append(["AF识别码", "自动回填", "AppsFlyer Dev Key"])
-    guide.append(["Apploving  SDK Key", "按需填写/保留", "AppLovin SDK Key"])
-    guide.append(["Ad Review Key", "按需填写/保留", "AppLovin Ad Review Key"])
+    guide.append(["Apploving  SDK Key", "自动回填", "MAX 账号 SDK Key"])
+    guide.append(["Ad Review Key", "自动回填", "MAX 账号 Ad Review Key"])
     guide.append(["REWARD Ad Unit ID", "自动回填", "AppLovin MAX Rewarded 激励视频广告单元 ID"])
     guide.append(["INTER Ad Unit ID", "自动回填", "AppLovin MAX Interstitial 插屏广告单元 ID"])
     guide.append(["banner Ad Unit ID", "自动回填", "AppLovin MAX Banner 横幅广告单元 ID（勾选 Banner 时回填）"])

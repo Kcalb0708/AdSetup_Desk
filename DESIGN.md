@@ -2,7 +2,11 @@
 
 ## Visual Direction
 - **Mode**: Operate (Restrained, Office Daylight Precision Workstation).
-- **Structure**: Full-height two-column desktop split (`400px` configuration rail + flexible execution/diagnostics canvas) under a compact `52px` top command bar. Structural `1px` hairlines divide configuration sections without nested cards.
+- **Structure**: Top-to-bottom three-band desktop workstation under a compact `48px` top command bar:
+  1. **Configuration Board** — single `#FFFFFF` surface split by `1px` hairlines into a balanced `2×2` grid (`工作环境与 Chrome` | `申报表格` on row 1; `执行平台` 2×2 hairline matrix | `批量回填` on row 2), keeping all configuration and batch-fill fields visible at a glance with zero scrolling at default (`1020×680`) and wide (`1440×900`) viewports.
+  2. **Execution & Result Strip** — full-width control bar anchoring the primary `开始申报 / 安全停止` CTA, live progress bar + tabular counters, and output shortcuts (`打开目录`, `打开结果表`).
+  3. **Compact Bottom Diagnostics Dock** — full-width dark log drawer (`#0F172A`, ~28–33% height by default, expandable on demand) that splits side-by-side with the `失败项汇总` table on `>=1040px` viewports when failures occur.
+- **Spacing Scale**: `4px` base (`4 / 8 / 12 / 16 / 20px`) with uniform `34px` control height (`32px` at `<=1040px`) across inputs, selects, and inline action buttons (`40px` / `36px` reserved for primary execution CTA).
 
 ## Color Tokens
 - `--bg-app`: `#F4F6F9` (workspace backdrop)
@@ -23,7 +27,7 @@
 ## Typography
 - **UI Sans**: `"Microsoft YaHei UI", "Segoe UI", system-ui, -apple-system, sans-serif`
 - **Data / Log Mono**: `"Cascadia Mono", "Consolas", monospace` (strictly for paths, package IDs, and log lines)
-- **Fixed Scale**: `16px` app title, `13px` section headings (`600`), `13px` controls/body, `12px` metadata/log lines with `font-variant-numeric: tabular-nums`.
+- **Fixed Scale**: `17px` app title, `13px` section headings (`600`), `13px` controls/body, `12px` metadata/log lines with `font-variant-numeric: tabular-nums`.
 
 ## Interaction & Motion
 - Transitions: `150ms cubic-bezier(0.16, 1, 0.3, 1)` for state feedback only; zero decorative entrance animations.

@@ -13,7 +13,7 @@ Windows 四平台广告与应用配置工作台。导入一份 Excel 表格，�
 | 平台 | 执行内容 | 结果列 |
 | --- | --- | --- |
 | AppsFlyer | 从应用设置读取 Dev Key，优先选择包名匹配的应用，未匹配时读取首个应用的 Dev Key | `AF识别码` |
-| AppLovin MAX | 按勾选项创建 Rewarded、Interstitial 或 Banner 广告单元 | `REWARD Ad Unit ID`、`INTER Ad Unit ID`、`banner Ad Unit ID` |
+| AppLovin MAX | 读取账号密钥，按勾选项创建广告单元 | `Apploving  SDK Key`、`Ad Review Key` 及所选广告格式的 ID |
 | Google AdMob | 创建未上架的应用，以包名作为应用名称，并从列表读取 App ID | `ADMOB_APP_ID` |
 | Firebase | 在目标项目注册 Android 或 iOS 应用，将 `google-services.json` 或 `GoogleService-Info.plist` 嵌入结果表 | `Ad Firebase Key`（OLE 附件） |
 
@@ -33,7 +33,8 @@ $python = './.venv/Scripts/python.exe'
 1. 选择或新建一个 **Chrome 工作环境**，点击 **打开登录窗口（有头）**，登录本次要运行的平台。
 2. 点击 **下载 14 列模板**，填好 Excel 后导入，指定结果表保存路径。
 3. 勾选要执行的平台。运行 MAX 时选择广告格式，运行 Firebase 时填写目标项目 ID 或概览链接。Firebase 项目留空时会从首页打开第一个可见项目。
-4. 点击 **开始申报**。界面会显示当前 Excel 行、平台和步骤。单个平台失败时，程序会记录卡点并继续剩余任务。
+4. 在 **批量回填** 中按需填写广告变现源、隐私链接和用户条款。填写的值写入结果表每个有效行，留空保留原值。软件自动记忆这三项，点击 **清空** 可清除输入和记忆。
+5. 点击 **开始申报**。界面会显示当前 Excel 行、平台和步骤。单个平台失败时，程序会记录卡点并继续剩余任务。
 
 | 运行模式 | 使用方法 |
 | --- | --- |

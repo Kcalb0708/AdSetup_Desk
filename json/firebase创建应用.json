@@ -1,0 +1,380 @@
+{
+    "title": "2026/12/4 18:45:35 录制的内容",
+    "steps": [
+        {
+            "type": "setViewport",
+            "width": 1256,
+            "height": 945,
+            "deviceScaleFactor": 1,
+            "isMobile": false,
+            "hasTouch": false,
+            "isLandscape": false
+        },
+        {
+            "type": "navigate",
+            "url": "https://console.firebase.google.com/project/test-27efa/overview",
+            "assertedEvents": [
+                {
+                    "type": "navigation",
+                    "url": "https://console.firebase.google.com/project/test-27efa/overview",
+                    "title": "test - Firebase 控制台"
+                }
+            ]
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "[data-test-id='add-app-button'] div > div"
+                ],
+                [
+                    "xpath///*[@data-test-id=\"add-app-button\"]/span[2]/div/div"
+                ],
+                [
+                    "pierce/[data-test-id='add-app-button'] div > div"
+                ]
+            ],
+            "offsetY": 18,
+            "offsetX": 36.640625
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "#main button:nth-of-type(3) > span.mat-mdc-button-touch-target"
+                ],
+                [
+                    "xpath///*[@data-test-id=\"p9e-add-apps\"]/button[3]/span[3]"
+                ],
+                [
+                    "pierce/#main button:nth-of-type(3) > span.mat-mdc-button-touch-target"
+                ]
+            ],
+            "offsetY": 24,
+            "offsetX": 15
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "aria/Android 软件包名称"
+                ],
+                [
+                    "#fbc_12"
+                ],
+                [
+                    "xpath///*[@id=\"fbc_12\"]"
+                ],
+                [
+                    "pierce/#fbc_12"
+                ]
+            ],
+            "offsetY": 27,
+            "offsetX": 127
+        },
+        {
+            "type": "change",
+            "value": "t",
+            "selectors": [
+                [
+                    "aria/Android 软件包名称"
+                ],
+                [
+                    "#fbc_12"
+                ],
+                [
+                    "xpath///*[@id=\"fbc_12\"]"
+                ],
+                [
+                    "pierce/#fbc_12"
+                ]
+            ],
+            "target": "main"
+        },
+        {
+            "type": "keyUp",
+            "key": "t",
+            "target": "main"
+        },
+        {
+            "type": "change",
+            "value": "te",
+            "selectors": [
+                [
+                    "aria/Android 软件包名称"
+                ],
+                [
+                    "#fbc_12"
+                ],
+                [
+                    "xpath///*[@id=\"fbc_12\"]"
+                ],
+                [
+                    "pierce/#fbc_12"
+                ]
+            ],
+            "target": "main"
+        },
+        {
+            "type": "keyUp",
+            "key": "e",
+            "target": "main"
+        },
+        {
+            "type": "change",
+            "value": "test",
+            "selectors": [
+                [
+                    "aria/Android 软件包名称"
+                ],
+                [
+                    "#fbc_12"
+                ],
+                [
+                    "xpath///*[@id=\"fbc_12\"]"
+                ],
+                [
+                    "pierce/#fbc_12"
+                ]
+            ],
+            "target": "main"
+        },
+        {
+            "type": "keyUp",
+            "key": "s",
+            "target": "main"
+        },
+        {
+            "type": "keyUp",
+            "key": "Process",
+            "target": "main"
+        },
+        {
+            "type": "keyUp",
+            "key": "t",
+            "target": "main"
+        },
+        {
+            "type": "change",
+            "value": "test11",
+            "selectors": [
+                [
+                    "aria/Android 软件包名称"
+                ],
+                [
+                    "#fbc_12"
+                ],
+                [
+                    "xpath///*[@id=\"fbc_12\"]"
+                ],
+                [
+                    "pierce/#fbc_12"
+                ]
+            ],
+            "target": "main"
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "#cdk-stepper-1-content-0 > div"
+                ],
+                [
+                    "xpath///*[@id=\"cdk-stepper-1-content-0\"]/div"
+                ],
+                [
+                    "pierce/#cdk-stepper-1-content-0 > div"
+                ]
+            ],
+            "offsetY": 293,
+            "offsetX": 336
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "aria/Android 软件包名称"
+                ],
+                [
+                    "#fbc_12"
+                ],
+                [
+                    "xpath///*[@id=\"fbc_12\"]"
+                ],
+                [
+                    "pierce/#fbc_12"
+                ],
+                [
+                    "text/test11"
+                ]
+            ],
+            "offsetY": 24,
+            "offsetX": 101
+        },
+        {
+            "type": "change",
+            "value": "test1。",
+            "selectors": [
+                [
+                    "aria/Android 软件包名称"
+                ],
+                [
+                    "#fbc_12"
+                ],
+                [
+                    "xpath///*[@id=\"fbc_12\"]"
+                ],
+                [
+                    "pierce/#fbc_12"
+                ]
+            ],
+            "target": "main"
+        },
+        {
+            "type": "keyUp",
+            "key": ".",
+            "target": "main"
+        },
+        {
+            "type": "change",
+            "value": "test1",
+            "selectors": [
+                [
+                    "aria/Android 软件包名称"
+                ],
+                [
+                    "#fbc_12"
+                ],
+                [
+                    "xpath///*[@id=\"fbc_12\"]"
+                ],
+                [
+                    "pierce/#fbc_12"
+                ]
+            ],
+            "target": "main"
+        },
+        {
+            "type": "keyDown",
+            "target": "main",
+            "key": "Shift"
+        },
+        {
+            "type": "keyUp",
+            "key": "Shift",
+            "target": "main"
+        },
+        {
+            "type": "change",
+            "value": "test1.com",
+            "selectors": [
+                [
+                    "aria/Android 软件包名称"
+                ],
+                [
+                    "#fbc_12"
+                ],
+                [
+                    "xpath///*[@id=\"fbc_12\"]"
+                ],
+                [
+                    "pierce/#fbc_12"
+                ]
+            ],
+            "target": "main"
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "mat-stepper > div > div:nth-of-type(1) span.mdc-button__label > span"
+                ],
+                [
+                    "xpath///*[@id=\"cdk-stepper-1-content-0\"]/div/fire-step-content/c5e-app-onboarding-form-details/div/form/div/div[2]/button/span[2]/span"
+                ],
+                [
+                    "pierce/mat-stepper > div > div:nth-of-type(1) span.mdc-button__label > span"
+                ]
+            ],
+            "offsetY": 12,
+            "offsetX": 50
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "div.a12g-config-file-info-container span.mat-mdc-button-touch-target"
+                ],
+                [
+                    "xpath///*[@data-test-id=\"download-artifact\"]/span[4]"
+                ],
+                [
+                    "pierce/div.a12g-config-file-info-container span.mat-mdc-button-touch-target"
+                ]
+            ],
+            "offsetY": 39,
+            "offsetX": 188
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "div > div:nth-of-type(2) div.a12g-button-row span.mat-mdc-button-touch-target"
+                ],
+                [
+                    "xpath///*[@data-test-id=\"next-button\"]/span[4]"
+                ],
+                [
+                    "pierce/div > div:nth-of-type(2) div.a12g-button-row span.mat-mdc-button-touch-target"
+                ]
+            ],
+            "offsetY": 42,
+            "offsetX": 43
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "div > div:nth-of-type(3) [data-test-id='next-button'] > span.mdc-button__label"
+                ],
+                [
+                    "xpath///*[@data-test-id=\"next-button\"]/span[2]"
+                ],
+                [
+                    "pierce/div > div:nth-of-type(3) [data-test-id='next-button'] > span.mdc-button__label"
+                ]
+            ],
+            "offsetY": 5,
+            "offsetX": 9
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "div:nth-of-type(4) button.mdc-button--raised > span.mdc-button__label"
+                ],
+                [
+                    "xpath///*[@id=\"cdk-stepper-1-content-3\"]/div/fire-step-content/c5e-app-onboarding-form-sdk-setup/div/button[2]/span[2]"
+                ],
+                [
+                    "pierce/div:nth-of-type(4) button.mdc-button--raised > span.mdc-button__label"
+                ],
+                [
+                    "text/继续前往控制台"
+                ]
+            ],
+            "offsetY": 12,
+            "offsetX": 44
+        }
+    ]
+}
