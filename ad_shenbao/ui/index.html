@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>四平台广告自动申报</title>
+  <title>四平台广告自动申报 · by Kcalb</title>
   <style>
     :root {
       --bg-app: #f4f6f9;
@@ -17,11 +17,15 @@
       --text-muted: #64748b;
       --accent: #1e3a5f;
       --accent-hover: #162c49;
+      --accent-active: #0f1f36;
       --accent-interactive: #2563eb;
       --accent-tint: #eff6ff;
+      --accent-tint-border: #bfdbfe;
+      --accent-tint-text: #1e40af;
       --success: #047857;
       --success-bg: #ecfdf5;
       --success-border: #a7f3d0;
+      --success-text: #065f46;
       --warning: #b45309;
       --warning-bg: #fffbeb;
       --warning-border: #fde68a;
@@ -29,11 +33,24 @@
       --danger-hover: #b91c1c;
       --danger-bg: #fef2f2;
       --danger-border: #fecaca;
+      --danger-text: #991b1b;
       --console-bg: #0f172a;
       --console-bar: #162033;
       --console-border: #1e293b;
       --console-text: #e2e8f0;
       --console-muted: #94a3b8;
+
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --control-h: 34px;
+      --control-h-lg: 40px;
+      --radius-sm: 4px;
+      --radius-md: 6px;
+      --radius-lg: 8px;
+
       --font-sans: "Microsoft YaHei UI", "Segoe UI", system-ui, -apple-system, sans-serif;
       --font-mono: "Cascadia Mono", "Consolas", "SFMono-Regular", monospace;
       --ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -45,7 +62,7 @@
 
     ::selection {
       background: #dbeafe;
-      color: #0f172a;
+      color: var(--text-primary);
     }
 
     html, body {
@@ -59,6 +76,7 @@
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
       accent-color: var(--accent);
+      caret-color: var(--accent-interactive);
       overflow: hidden;
     }
 
@@ -67,9 +85,26 @@
       font-size: 13px;
     }
 
+    input::placeholder {
+      color: var(--text-muted);
+      opacity: 1;
+    }
+
     :focus-visible {
       outline: 2px solid var(--accent-interactive);
       outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
 
     .app-shell {
@@ -82,33 +117,40 @@
     /* 顶部命令栏 */
     .topbar {
       flex: 0 0 auto;
-      min-height: 54px;
+      height: 48px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 20px;
+      padding: 0 var(--space-4);
       background: var(--bg-surface);
       border-bottom: 1px solid var(--border);
-      gap: 16px;
+      gap: var(--space-4);
     }
 
     .topbar-left {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: var(--space-3);
       min-width: 0;
     }
 
     .brand-mark {
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
+      width: 26px;
+      height: 26px;
+      border-radius: var(--radius-md);
       background: var(--accent);
       color: #ffffff;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+    }
+
+    .title-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
     }
 
     .app-title {
@@ -120,11 +162,165 @@
       white-space: nowrap;
     }
 
+    /* 作者署名铭牌（精密工具铭牌风格，与状态胶囊视觉区分） */
+    .author-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 24px;
+      padding: 0 8px 0 4px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04);
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 150ms var(--ease), background-color 150ms var(--ease), color 150ms var(--ease), box-shadow 150ms var(--ease);
+    }
+
+    .author-mark:hover,
+    .author-mark[aria-expanded="true"] {
+      border-color: #93c5fd;
+      background: var(--accent-tint);
+      box-shadow: 0 1px 2px rgba(30, 58, 95, 0.08);
+    }
+
+    .author-mark:active {
+      background: #dbeafe;
+    }
+
+    .author-monogram {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      background: var(--accent);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 150ms var(--ease);
+    }
+
+    .author-mark:hover .author-monogram,
+    .author-mark[aria-expanded="true"] .author-monogram {
+      background: var(--accent-interactive);
+    }
+
+    .author-by {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+
+    .author-name {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.015em;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    /* 署名轻浮层（固定定位脱离裁切容器） */
+    .author-popover {
+      position: fixed;
+      top: 52px;
+      left: 16px;
+      width: 304px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+      z-index: 60;
+      opacity: 0;
+      transform: translateY(-4px);
+      pointer-events: none;
+      transition: opacity 150ms var(--ease), transform 150ms var(--ease);
+      overflow: hidden;
+    }
+
+    .author-popover.open {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .author-pop-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: var(--space-3) 14px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .author-pop-seal {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-md);
+      background: var(--accent);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .author-pop-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .author-pop-title code {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .author-pop-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .author-pop-body {
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .author-spec-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-2);
+      font-size: 12px;
+    }
+
+    .author-spec-key {
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .author-spec-val {
+      color: var(--text-primary);
+      font-weight: 500;
+      text-align: right;
+    }
+
     .status-pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 2px 10px;
+      height: 24px;
+      padding: 0 10px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 500;
@@ -139,12 +335,13 @@
       height: 7px;
       border-radius: 50%;
       background: var(--text-muted);
+      flex-shrink: 0;
     }
 
     .status-pill[data-state="running"] {
       background: var(--accent-tint);
-      border-color: #bfdbfe;
-      color: #1d4ed8;
+      border-color: var(--accent-tint-border);
+      color: var(--accent-tint-text);
     }
     .status-pill[data-state="running"] .status-dot {
       background: var(--accent-interactive);
@@ -153,7 +350,7 @@
     .status-pill[data-state="done"] {
       background: var(--success-bg);
       border-color: var(--success-border);
-      color: var(--success);
+      color: var(--success-text);
     }
     .status-pill[data-state="done"] .status-dot {
       background: var(--success);
@@ -171,7 +368,7 @@
     .status-pill[data-state="error"] {
       background: var(--danger-bg);
       border-color: var(--danger-border);
-      color: var(--danger);
+      color: var(--danger-text);
     }
     .status-pill[data-state="error"] .status-dot {
       background: var(--danger);
@@ -180,68 +377,101 @@
     .topbar-right {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: var(--space-2);
+      flex-shrink: 0;
     }
 
     .chrome-badge {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 4px 10px;
-      border-radius: 6px;
+      height: var(--control-h);
+      padding: 0 10px;
+      border-radius: var(--radius-md);
       background: var(--bg-subtle);
       border: 1px solid var(--border);
       font-size: 12px;
       color: var(--text-secondary);
-      max-width: 280px;
+      max-width: 240px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
+    .chrome-badge svg {
+      flex-shrink: 0;
+    }
+
+    .chrome-badge[data-ok="true"] {
+      color: var(--success-text);
+      background: var(--success-bg);
+      border-color: var(--success-border);
+    }
+
     .chrome-badge[data-ok="false"] {
       background: var(--danger-bg);
       border-color: var(--danger-border);
-      color: var(--danger);
+      color: var(--danger-text);
     }
 
-    /* 主双栏工作台 */
+    /* 主三段式工作台 */
     .workspace {
       flex: 1 1 auto;
       min-height: 0;
-      display: grid;
-      grid-template-columns: 396px 1fr;
-    }
-
-    /* 左侧配置栏 */
-    .rail {
       display: flex;
       flex-direction: column;
-      background: var(--bg-surface);
-      border-right: 1px solid var(--border);
-      min-height: 0;
-    }
-
-    .rail-scroll {
-      flex: 1 1 auto;
+      padding: var(--space-3) var(--space-4);
+      gap: var(--space-3);
       overflow-y: auto;
-      padding: 0;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
     }
 
-    .section {
-      padding: 11px 18px;
+    /* 段 1：2×2 细线配置画板（零嵌套卡片，一屏直观展示全部配置） */
+    .config-board {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .workspace.console-expanded .config-board {
+      display: none;
+    }
+
+    .config-cell {
+      padding: var(--space-4) var(--space-5);
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .config-cell:nth-child(odd) {
+      border-right: 1px solid var(--border);
+    }
+
+    .config-cell:nth-child(-n+2) {
       border-bottom: 1px solid var(--border);
-    }
-
-    .section:last-child {
-      border-bottom: none;
     }
 
     .section-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 8px;
+      gap: var(--space-2);
+      min-height: 24px;
+      margin-bottom: var(--space-1);
+    }
+
+    .section-head-left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-width: 0;
     }
 
     .section-title {
@@ -249,40 +479,80 @@
       font-size: 13px;
       font-weight: 600;
       color: var(--text-primary);
+      white-space: nowrap;
     }
 
     .section-meta {
       font-size: 12px;
       color: var(--text-muted);
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      height: 20px;
+      padding: 0 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .meta-pill[data-active="true"] {
+      background: var(--accent-tint);
+      border-color: var(--accent-tint-border);
+      color: var(--accent-tint-text);
+    }
+
+    /* 统一表单行与控件 */
     .field-stack {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 60px minmax(0, 1fr);
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .form-row-wide-label {
+      grid-template-columns: 72px minmax(0, 1fr);
     }
 
     .field-label {
-      display: block;
       font-size: 12px;
       font-weight: 500;
       color: var(--text-secondary);
-      margin-bottom: 4px;
+      white-space: nowrap;
+      user-select: none;
     }
 
     .input-row {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: var(--space-2);
+      min-width: 0;
     }
 
     .text-input, .select-input {
+      flex: 1 1 auto;
+      min-width: 0;
       width: 100%;
-      height: 34px;
+      height: var(--control-h);
       padding: 0 10px;
       border: 1px solid var(--border-strong);
-      border-radius: 6px;
+      border-radius: var(--radius-md);
       background: var(--bg-surface);
       color: var(--text-primary);
       transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
@@ -295,7 +565,11 @@
     .text-input:focus, .select-input:focus {
       border-color: var(--accent-interactive);
       outline: none;
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .text-input:focus-visible, .select-input:focus-visible {
+      outline: 2px solid var(--accent-interactive);
+      outline-offset: 1px;
     }
 
     .text-input:disabled, .select-input:disabled {
@@ -304,36 +578,50 @@
       cursor: not-allowed;
     }
 
+    .text-input[readonly]:not(:disabled) {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      cursor: default;
+    }
+
     .text-input.mono {
       font-family: var(--font-mono);
       font-size: 12px;
     }
 
+    .text-input-compact {
+      height: 28px;
+      padding: 0 8px;
+      font-size: 12px;
+    }
+
     .inline-new-profile {
       display: none;
-      gap: 6px;
-      margin-top: 8px;
+      align-items: center;
+      gap: var(--space-2);
+      padding-left: 68px;
     }
 
     .inline-new-profile.open {
       display: flex;
     }
 
-    /* 按钮体系 */
+    /* 按钮体系（统一 32px 控件高度，主操作 38px） */
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      height: 34px;
-      padding: 0 12px;
-      border-radius: 6px;
+      height: var(--control-h);
+      padding: 0 var(--space-3);
+      border-radius: var(--radius-md);
       border: 1px solid var(--border-strong);
       background: var(--bg-surface);
       color: var(--text-primary);
       font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
       transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease);
     }
 
@@ -347,20 +635,37 @@
     }
 
     .btn:disabled {
-      opacity: 0.5;
+      opacity: 0.48;
       cursor: not-allowed;
     }
 
     .btn-sm {
-      height: 30px;
+      height: var(--control-h);
       padding: 0 10px;
       font-size: 12px;
     }
 
+    .btn-xs {
+      height: 24px;
+      padding: 0 8px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+    }
+
     .btn-icon {
-      width: 34px;
+      width: var(--control-h);
       padding: 0;
-      flex-shrink: 0;
+    }
+
+    .btn-subtle-accent {
+      background: var(--accent-tint);
+      border-color: var(--accent-tint-border);
+      color: var(--accent-tint-text);
+    }
+
+    .btn-subtle-accent:hover:not(:disabled) {
+      background: #dbeafe;
+      border-color: #93c5fd;
     }
 
     .btn-primary {
@@ -375,7 +680,7 @@
     }
 
     .btn-primary:active:not(:disabled) {
-      background: #0f1f36;
+      background: var(--accent-active);
     }
 
     .btn-danger {
@@ -402,28 +707,38 @@
     }
 
     /* 分段切换：有头 / 无头 */
+    .mode-row-control {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      min-width: 0;
+    }
+
     .segmented {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      padding: 3px;
-      border-radius: 7px;
+      padding: 2px;
+      height: var(--control-h);
+      width: 196px;
+      flex-shrink: 0;
+      border-radius: var(--radius-md);
       background: var(--bg-subtle);
       border: 1px solid var(--border);
-      gap: 3px;
+      gap: 2px;
     }
 
     .seg-btn {
-      height: 30px;
+      height: 100%;
       border: none;
-      border-radius: 5px;
+      border-radius: var(--radius-sm);
       background: transparent;
       color: var(--text-secondary);
+      font-size: 12px;
       font-weight: 500;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
       transition: background-color 150ms var(--ease), color 150ms var(--ease), box-shadow 150ms var(--ease);
     }
 
@@ -434,6 +749,7 @@
     .seg-btn.active {
       background: var(--bg-surface);
       color: var(--accent);
+      font-weight: 600;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
     }
 
@@ -442,22 +758,49 @@
       cursor: not-allowed;
     }
 
+    .hint-slot {
+      min-height: 24px;
+      display: flex;
+      align-items: center;
+      padding-left: 68px;
+    }
+
     .hint-text {
       margin: 0;
       font-size: 12px;
       color: var(--text-muted);
-      line-height: 1.45;
+      line-height: 1.4;
     }
 
-    /* 表格校验提示条 */
+    /* 表格校验固定状态槽（零布局跳动） */
+    .validation-slot {
+      min-height: 26px;
+      padding-left: 68px;
+      display: flex;
+      align-items: center;
+    }
+
+    .validation-placeholder {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .validation-slot.has-banner .validation-placeholder {
+      display: none;
+    }
+
     .validation-banner {
       display: none;
-      align-items: flex-start;
-      gap: 8px;
-      padding: 8px 10px;
-      border-radius: 6px;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      min-height: 26px;
+      padding: 4px 10px;
+      border-radius: var(--radius-md);
       font-size: 12px;
-      line-height: 1.45;
+      line-height: 1.4;
       border: 1px solid transparent;
     }
 
@@ -468,53 +811,70 @@
     .validation-banner[data-kind="ok"] {
       background: var(--success-bg);
       border-color: var(--success-border);
-      color: #065f46;
+      color: var(--success-text);
     }
 
     .validation-banner[data-kind="err"] {
       background: var(--danger-bg);
       border-color: var(--danger-border);
-      color: #991b1b;
+      color: var(--danger-text);
     }
 
-    /* 平台勾选列表 */
-    .platform-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+    /* 执行平台 2×2 细线矩阵（无嵌套卡片） */
+    .platform-matrix {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: var(--bg-surface);
     }
 
     .platform-item {
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 7px 10px;
+      padding: 10px var(--space-3);
       background: var(--bg-surface);
-      transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: var(--space-2);
+      min-width: 0;
+      transition: background-color 150ms var(--ease);
     }
 
-    .platform-item.checked {
-      border-color: #cbd5e1;
+    .platform-item:nth-child(odd) {
+      border-right: 1px solid var(--border);
+    }
+
+    .platform-item:nth-child(-n+2) {
+      border-bottom: 1px solid var(--border);
+      min-height: 40px;
     }
 
     .platform-item:not(.checked) {
       background: var(--bg-subtle);
     }
 
+    .platform-item:not(.checked) .platform-name {
+      color: var(--text-muted);
+    }
+
     .platform-check {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: var(--space-2);
       cursor: pointer;
       user-select: none;
+      min-width: 0;
     }
 
     .platform-check-left {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       font-weight: 500;
       color: var(--text-primary);
+      white-space: nowrap;
     }
 
     .platform-check input[type="checkbox"] {
@@ -522,16 +882,19 @@
       height: 15px;
       margin: 0;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     .platform-desc {
       font-size: 11px;
       color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .sub-options {
-      margin-top: 7px;
-      padding-top: 7px;
+      padding-top: 6px;
       border-top: 1px dashed var(--border);
     }
 
@@ -542,17 +905,18 @@
 
     .chip-group {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       gap: 6px;
     }
 
     .chip-toggle {
+      position: relative;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      justify-content: center;
       height: 28px;
-      padding: 0 10px;
-      border-radius: 6px;
+      padding: 0 9px;
+      border-radius: var(--radius-sm);
       border: 1px solid var(--border-strong);
       background: var(--bg-surface);
       color: var(--text-secondary);
@@ -560,73 +924,65 @@
       font-weight: 500;
       cursor: pointer;
       user-select: none;
+      white-space: nowrap;
       transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease);
-    }
-
-    .chip-toggle input {
-      display: none;
     }
 
     .chip-toggle.active {
       background: var(--accent-tint);
       border-color: #93c5fd;
-      color: #1e40af;
+      color: var(--accent-tint-text);
     }
 
     .chip-toggle:hover {
       border-color: #94a3b8;
     }
 
-    /* 左栏底部吸底主操作 */
-    .rail-footer {
-      flex: 0 0 auto;
-      padding: 14px 20px;
-      border-top: 1px solid var(--border);
-      background: var(--bg-surface);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+    .chip-toggle:has(input:focus-visible) {
+      outline: 2px solid var(--accent-interactive);
+      outline-offset: 2px;
     }
 
-    .rail-footer .btn-main {
-      width: 100%;
-      height: 38px;
+    /* 段 2：统一执行操作与进度条 */
+    .exec-strip {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+      padding: var(--space-3) var(--space-5);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+
+    .btn-run {
+      height: var(--control-h-lg);
+      min-width: 128px;
+      padding: 0 var(--space-4);
       font-size: 14px;
       font-weight: 600;
     }
 
-    /* 右侧执行监控与日志画布 */
-    .main-pane {
+    .exec-progress {
+      flex: 1 1 auto;
+      min-width: 0;
       display: flex;
       flex-direction: column;
-      min-height: 0;
-      padding: 16px 20px;
-      gap: 12px;
-      overflow: hidden;
-    }
-
-    .progress-strip {
-      flex: 0 0 auto;
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
+      gap: 6px;
     }
 
     .progress-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: var(--space-3);
+      min-width: 0;
     }
 
     .progress-current {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: var(--space-2);
       min-width: 0;
       font-size: 13px;
       color: var(--text-primary);
@@ -644,23 +1000,25 @@
       white-space: nowrap;
       color: var(--text-secondary);
       font-weight: 400;
+      font-size: 12px;
     }
 
     .progress-counters {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: var(--space-3);
       font-size: 12px;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
       color: var(--text-secondary);
+      flex-shrink: 0;
     }
 
     .counter-ok { color: var(--success); font-weight: 600; }
     .counter-fail { color: var(--danger); font-weight: 600; }
 
     .progress-track {
-      height: 5px;
+      height: 6px;
       width: 100%;
       border-radius: 999px;
       background: #e2e8f0;
@@ -679,15 +1037,34 @@
       background: var(--warning);
     }
 
-    /* 异常汇总表（仅存在失败项时出现） */
+    .exec-outputs {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding-left: var(--space-4);
+      border-left: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    /* 段 3：紧凑底部诊断与日志停靠区 */
+    .diagnostics-dock {
+      flex: 1 1 auto;
+      min-height: 164px;
+      display: flex;
+      gap: var(--space-3);
+      min-width: 0;
+    }
+
+    /* 异常汇总表（仅失败时出现，宽屏与日志并排展示） */
     .failure-panel {
       display: none;
-      flex: 0 0 auto;
-      max-height: 190px;
+      flex: 1.25 1 0;
+      min-width: 0;
+      min-height: 0;
       flex-direction: column;
       background: var(--bg-surface);
       border: 1px solid var(--danger-border);
-      border-radius: 8px;
+      border-radius: var(--radius-lg);
       overflow: hidden;
     }
 
@@ -696,19 +1073,32 @@
     }
 
     .failure-head {
+      flex: 0 0 auto;
+      height: 38px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 14px;
+      gap: var(--space-2);
+      padding: 0 var(--space-3);
       background: var(--danger-bg);
       border-bottom: 1px solid var(--danger-border);
-      color: #991b1b;
+      color: var(--danger-text);
       font-size: 12px;
       font-weight: 600;
     }
 
+    .failure-head span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     .failure-table-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
       overflow: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
     }
 
     .failure-table {
@@ -719,16 +1109,35 @@
 
     .failure-table th, .failure-table td {
       text-align: left;
-      padding: 6px 12px;
+      padding: 6px 10px;
       border-bottom: 1px solid var(--border);
       vertical-align: top;
     }
 
     .failure-table th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
       background: var(--bg-subtle);
       color: var(--text-secondary);
       font-weight: 600;
       white-space: nowrap;
+    }
+
+    .failure-table td.col-nowrap {
+      white-space: nowrap;
+    }
+
+    .failure-table td.col-pkg {
+      white-space: nowrap;
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .failure-table td.col-wrap {
+      overflow-wrap: anywhere;
+      word-break: normal;
     }
 
     .failure-table tr:last-child td {
@@ -742,11 +1151,12 @@
 
     /* 日志控制台 */
     .console-wrap {
-      flex: 1 1 auto;
+      flex: 1 1 0;
+      min-width: 0;
       min-height: 0;
       display: flex;
       flex-direction: column;
-      border-radius: 8px;
+      border-radius: var(--radius-lg);
       overflow: hidden;
       border: 1px solid var(--console-border);
       background: var(--console-bg);
@@ -754,33 +1164,42 @@
 
     .console-toolbar {
       flex: 0 0 auto;
-      min-height: 44px;
+      height: 38px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 14px;
+      padding: 0 var(--space-3);
       background: var(--console-bar);
       border-bottom: 1px solid var(--console-border);
-      gap: 10px;
+      gap: var(--space-2);
     }
 
     .console-title-group {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: var(--space-2);
+      min-width: 0;
     }
 
     .console-title {
       font-size: 12px;
       font-weight: 600;
       color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .console-count {
+      font-size: 11px;
+      color: var(--console-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
     .filter-tabs {
       display: inline-flex;
-      background: rgba(15, 23, 42, 0.7);
+      background: rgba(15, 23, 42, 0.75);
       border: 1px solid #334155;
-      border-radius: 5px;
+      border-radius: var(--radius-sm);
       padding: 2px;
       gap: 2px;
     }
@@ -789,11 +1208,17 @@
       border: none;
       background: transparent;
       color: var(--console-muted);
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 500;
-      padding: 2px 8px;
-      border-radius: 4px;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 3px;
       cursor: pointer;
+      transition: background-color 150ms var(--ease), color 150ms var(--ease);
+    }
+
+    .filter-tab:hover:not(.active) {
+      color: #e2e8f0;
     }
 
     .filter-tab.active {
@@ -805,13 +1230,14 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-shrink: 0;
     }
 
     .btn-console {
       height: 26px;
-      padding: 0 9px;
+      padding: 0 10px;
       font-size: 12px;
-      border-radius: 5px;
+      border-radius: var(--radius-sm);
       border: 1px solid #334155;
       background: transparent;
       color: #cbd5e1;
@@ -819,11 +1245,13 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      transition: background-color 150ms var(--ease), color 150ms var(--ease);
+      white-space: nowrap;
+      transition: background-color 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease);
     }
 
     .btn-console:hover:not(:disabled) {
       background: #1e293b;
+      border-color: #475569;
       color: #ffffff;
     }
 
@@ -832,42 +1260,33 @@
       cursor: not-allowed;
     }
 
-    .btn-console-accent {
-      background: #1d4ed8;
-      border-color: #1d4ed8;
-      color: #ffffff;
-    }
-
-    .btn-console-accent:hover:not(:disabled) {
-      background: #1e40af;
-    }
-
     .console-body {
       flex: 1 1 auto;
       min-height: 0;
       overflow-y: auto;
-      padding: 12px 14px;
+      padding: 10px 14px;
       font-family: var(--font-mono);
       font-size: 12px;
-      line-height: 1.65;
+      line-height: 1.6;
       color: var(--console-text);
       font-variant-numeric: tabular-nums;
+      scrollbar-width: thin;
+      scrollbar-color: #334155 #0f172a;
     }
 
     .console-empty {
-      height: 100%;
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      justify-content: flex-start;
       align-items: flex-start;
-      padding: 0 24px;
+      gap: 6px;
+      padding: var(--space-2) var(--space-1);
       font-family: var(--font-sans);
       color: var(--console-muted);
-      gap: 10px;
     }
 
     .console-empty-title {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 600;
       color: #e2e8f0;
       margin: 0;
@@ -878,14 +1297,25 @@
       padding-left: 18px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      font-size: 13px;
+      gap: 3px;
+      font-size: 12px;
       color: #94a3b8;
+    }
+
+    .console-filter-empty {
+      display: none;
+      height: 100%;
+      align-items: center;
+      padding: 0 var(--space-2);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--console-muted);
     }
 
     .log-line {
       white-space: pre-wrap;
-      word-break: break-all;
+      overflow-wrap: anywhere;
+      word-break: normal;
       padding: 1px 0;
     }
 
@@ -893,18 +1323,19 @@
     .log-line.is-err { color: #f87171; }
     .log-line.is-summary { color: #93c5fd; font-weight: 600; margin-top: 6px; }
 
-    /* Toast 轻提示 */
+    /* Toast 轻提示（高对比白底浮层，在深色日志区上方依然清晰） */
     .toast {
       position: fixed;
-      right: 20px;
-      bottom: 20px;
-      padding: 9px 14px;
-      border-radius: 7px;
-      background: #0f172a;
-      color: #f8fafc;
+      right: var(--space-4);
+      bottom: var(--space-4);
+      padding: var(--space-2) 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      color: var(--text-primary);
       font-size: 12px;
-      border: 1px solid #334155;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+      font-weight: 500;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
       opacity: 0;
       transform: translateY(6px);
       pointer-events: none;
@@ -917,12 +1348,126 @@
       transform: translateY(0);
     }
 
-    @media (max-width: 960px) {
-      .workspace {
-        grid-template-columns: 340px 1fr;
+    /* 紧凑桌面断点（含最小窗口 920×640 与 125%-150% DPI） */
+    @media (max-width: 1040px) {
+      :root {
+        --control-h: 32px;
+        --control-h-lg: 36px;
       }
+
+      .workspace {
+        padding: var(--space-2) var(--space-3);
+        gap: var(--space-2);
+      }
+
+      .config-cell {
+        padding: 10px var(--space-3);
+        gap: var(--space-2);
+      }
+
+      .field-stack {
+        gap: var(--space-2);
+      }
+
+      .platform-item {
+        padding: var(--space-2) 10px;
+        gap: 6px;
+      }
+
+      .platform-item:nth-child(-n+2) {
+        min-height: 36px;
+      }
+
+      .form-row {
+        grid-template-columns: 52px minmax(0, 1fr);
+        gap: 6px;
+      }
+
+      .form-row-wide-label {
+        grid-template-columns: 64px minmax(0, 1fr);
+      }
+
+      .input-row {
+        gap: 6px;
+      }
+
+      .btn-sm {
+        padding: 0 8px;
+      }
+
+      .inline-new-profile,
+      .hint-slot,
+      .validation-slot {
+        padding-left: 58px;
+      }
+
+      .segmented {
+        width: 172px;
+      }
+
+      .chip-group {
+        gap: 4px;
+      }
+
+      .chip-toggle {
+        padding: 0 7px;
+      }
+
+      .exec-strip {
+        padding: 10px var(--space-3);
+        gap: var(--space-3);
+      }
+
+      .btn-run {
+        min-width: 112px;
+        padding: 0 var(--space-3);
+      }
+
+      .exec-outputs {
+        padding-left: var(--space-3);
+      }
+
+      .diagnostics-dock {
+        flex-direction: column;
+        min-height: auto;
+      }
+
+      .failure-panel.show {
+        flex: 0 0 auto;
+        max-height: 136px;
+      }
+
+      .console-wrap {
+        flex: 1 0 128px;
+        min-height: 128px;
+      }
+
       .chrome-badge {
-        display: none;
+        max-width: 170px;
+        padding: 0 8px;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .config-board {
+        grid-template-columns: 1fr;
+      }
+
+      .config-cell:nth-child(odd) {
+        border-right: none;
+      }
+
+      .config-cell:not(:last-child) {
+        border-bottom: 1px solid var(--border);
+      }
+
+      .exec-strip {
+        flex-wrap: wrap;
+      }
+
+      .exec-outputs {
+        border-left: none;
+        padding-left: 0;
       }
     }
   </style>
@@ -933,14 +1478,34 @@
     <header class="topbar">
       <div class="topbar-left">
         <span class="brand-mark" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="7" height="7" rx="1"></rect>
             <rect x="14" y="3" width="7" height="7" rx="1"></rect>
             <rect x="14" y="14" width="7" height="7" rx="1"></rect>
             <rect x="3" y="14" width="7" height="7" rx="1"></rect>
           </svg>
         </span>
-        <h1 class="app-title">四平台广告自动申报</h1>
+        <div class="title-group">
+          <h1 class="app-title">四平台广告自动申报</h1>
+          <button
+            id="btnAuthorMark"
+            type="button"
+            class="author-mark"
+            aria-expanded="false"
+            aria-controls="authorPopover"
+            aria-haspopup="dialog"
+            title="AdSetup Desk · by Kcalb"
+          >
+            <span class="author-monogram" aria-hidden="true">
+              <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="3" y1="2" x2="3" y2="10"></line>
+                <polyline points="9 2 3.5 6 9 10"></polyline>
+              </svg>
+            </span>
+            <span class="author-by">by</span>
+            <span class="author-name">Kcalb</span>
+          </button>
+        </div>
         <span id="statusPill" class="status-pill" data-state="idle">
           <span class="status-dot"></span>
           <span id="statusText">就绪</span>
@@ -948,7 +1513,7 @@
       </div>
       <div class="topbar-right">
         <span id="chromeBadge" class="chrome-badge" title="正在检测本机 Google Chrome">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="10"></circle>
             <circle cx="12" cy="12" r="4"></circle>
             <line x1="21.17" y1="8" x2="12" y2="8"></line>
@@ -958,7 +1523,7 @@
           <span id="chromeBadgeText">正在检测本机 Chrome...</span>
         </span>
         <button id="btnExportTemplate" type="button" class="btn btn-sm">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
             <polyline points="7 10 12 15 17 10"></polyline>
             <line x1="12" y1="15" x2="12" y2="3"></line>
@@ -969,171 +1534,200 @@
     </header>
 
     <!-- 主工作台 -->
-    <div class="workspace">
-      <!-- 左侧配置栏 -->
-      <aside class="rail">
-        <div class="rail-scroll">
-          <!-- 工作环境与 Chrome -->
-          <section class="section">
-            <div class="section-head">
-              <h2 class="section-title">工作环境与 Chrome</h2>
-              <span class="section-meta">独立配置 · 零弹窗</span>
+    <main id="workspace" class="workspace">
+      <!-- 段 1：2×2 细线配置画板 -->
+      <div class="config-board" aria-label="申报配置区">
+        <!-- 左上：工作环境与 Chrome -->
+        <section class="config-cell" aria-labelledby="envHeading">
+          <div class="section-head">
+            <h2 id="envHeading" class="section-title">工作环境与 Chrome</h2>
+            <span class="section-meta">独立配置 · 零弹窗</span>
+          </div>
+          <div class="field-stack">
+            <div class="form-row">
+              <label class="field-label" for="profileSelect">工作环境</label>
+              <div class="input-row">
+                <select id="profileSelect" class="select-input"></select>
+                <button id="btnToggleNewProfile" type="button" class="btn btn-sm">新建</button>
+                <button id="btnRefreshProfiles" type="button" class="btn btn-icon" title="刷新环境列表" aria-label="刷新环境列表">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="23 4 23 10 17 10"></polyline>
+                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                  </svg>
+                </button>
+                <button id="btnOpenChrome" type="button" class="btn btn-sm btn-subtle-accent" title="打开当前环境的可见 Chrome 窗口以登录各平台">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                    <polyline points="15 3 21 3 21 9"></polyline>
+                    <line x1="10" y1="14" x2="21" y2="3"></line>
+                  </svg>
+                  打开登录窗口
+                </button>
+              </div>
             </div>
-            <div class="field-stack">
-              <div>
-                <label class="field-label" for="profileSelect">Chrome 工作环境</label>
-                <div class="input-row">
-                  <select id="profileSelect" class="select-input"></select>
-                  <button id="btnToggleNewProfile" type="button" class="btn btn-sm">新建</button>
-                  <button id="btnRefreshProfiles" type="button" class="btn btn-icon" title="刷新环境列表" aria-label="刷新环境列表">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="23 4 23 10 17 10"></polyline>
-                      <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-                    </svg>
-                  </button>
-                </div>
-                <div id="newProfileBox" class="inline-new-profile">
-                  <input id="newProfileInput" type="text" class="text-input" placeholder="输入环境名，如 4、账号A" />
-                  <button id="btnCreateProfile" type="button" class="btn btn-sm btn-primary">确定</button>
+
+            <div id="newProfileBox" class="inline-new-profile">
+              <input id="newProfileInput" type="text" class="text-input" placeholder="输入新环境名，如 4、账号A（回车确定）" />
+              <button id="btnCreateProfile" type="button" class="btn btn-sm btn-primary">确定</button>
+            </div>
+
+            <div class="form-row">
+              <span class="field-label" id="modeLabel">执行模式</span>
+              <div class="mode-row-control">
+                <div class="segmented" role="radiogroup" aria-labelledby="modeLabel">
+                  <button id="modeVisible" type="button" class="seg-btn active" data-headless="false" role="radio" aria-checked="true" tabindex="0">有头复用</button>
+                  <button id="modeHeadless" type="button" class="seg-btn" data-headless="true" role="radio" aria-checked="false" tabindex="-1">无头静默</button>
                 </div>
               </div>
+            </div>
 
-              <button id="btnOpenChrome" type="button" class="btn" style="width:100%;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                  <polyline points="15 3 21 3 21 9"></polyline>
-                  <line x1="10" y1="14" x2="21" y2="3"></line>
-                </svg>
-                打开登录窗口（有头）
-              </button>
-
-              <div>
-                <span class="field-label">执行模式</span>
-                <div class="segmented" role="radiogroup" aria-label="浏览器执行模式">
-                  <button id="modeVisible" type="button" class="seg-btn active" data-headless="false" role="radio" aria-checked="true">有头复用</button>
-                  <button id="modeHeadless" type="button" class="seg-btn" data-headless="true" role="radio" aria-checked="false">无头静默</button>
-                </div>
-              </div>
+            <div class="hint-slot">
               <p id="modeHint" class="hint-text">有头复用：直接连接已打开的登录窗口，不掉 MAX 会话且不弹调试确认框。</p>
             </div>
-          </section>
+          </div>
+        </section>
 
-          <!-- 申报表格 -->
-          <section class="section">
-            <div class="section-head">
-              <h2 class="section-title">申报表格</h2>
-              <span class="section-meta">逐平台原子保存</span>
-            </div>
-            <div class="field-stack">
-              <div>
-                <label class="field-label" for="inputExcel">输入表格（.xlsx）</label>
-                <div class="input-row">
-                  <input id="inputExcel" type="text" class="text-input mono" placeholder="请选择填写好的申报表格" readonly />
-                  <button id="btnPickInput" type="button" class="btn btn-sm">选择</button>
-                </div>
+        <!-- 右上：申报表格 -->
+        <section class="config-cell" aria-labelledby="excelHeading">
+          <div class="section-head">
+            <h2 id="excelHeading" class="section-title">申报表格</h2>
+            <span class="section-meta">逐平台原子保存 · 不覆盖原表</span>
+          </div>
+          <div class="field-stack">
+            <div class="form-row">
+              <label class="field-label" for="inputExcel">输入表格</label>
+              <div class="input-row">
+                <input id="inputExcel" type="text" class="text-input mono" placeholder="请选择填写好的申报表格（.xlsx）" readonly />
+                <button id="btnPickInput" type="button" class="btn btn-sm">选择</button>
               </div>
+            </div>
 
+            <div class="form-row">
+              <label class="field-label" for="outputExcel">结果路径</label>
+              <div class="input-row">
+                <input id="outputExcel" type="text" class="text-input mono" placeholder="自动生成副本路径，不覆盖原表" />
+                <button id="btnPickOutput" type="button" class="btn btn-sm">另存为</button>
+              </div>
+            </div>
+
+            <div id="validationSlot" class="validation-slot">
+              <p class="validation-placeholder">尚未选择表格，导入 .xlsx 后自动校验必填列与渠道。</p>
               <div id="excelValidation" class="validation-banner" role="status"></div>
+            </div>
+          </div>
+        </section>
 
-              <div>
-                <label class="field-label" for="outputExcel">结果保存路径（.xlsx）</label>
-                <div class="input-row">
-                  <input id="outputExcel" type="text" class="text-input mono" placeholder="自动生成副本路径，不覆盖原表" />
-                  <button id="btnPickOutput" type="button" class="btn btn-sm">另存为</button>
+        <!-- 左下：执行平台与参数 -->
+        <section class="config-cell" aria-labelledby="platformHeading">
+          <div class="section-head">
+            <h2 id="platformHeading" class="section-title">执行平台</h2>
+            <span id="platformCountMeta" class="meta-pill" data-active="true">已选 4 / 4</span>
+          </div>
+          <div class="platform-matrix">
+            <div class="platform-item checked" data-card="appsflyer">
+              <label class="platform-check">
+                <span class="platform-check-left">
+                  <input type="checkbox" class="platform-cb" value="appsflyer" checked />
+                  <span class="platform-name">AppsFlyer</span>
+                </span>
+                <span class="platform-desc">回填 AF识别码</span>
+              </label>
+            </div>
+
+            <div class="platform-item checked" data-card="admob">
+              <label class="platform-check">
+                <span class="platform-check-left">
+                  <input type="checkbox" class="platform-cb" value="admob" checked />
+                  <span class="platform-name">AdMob</span>
+                </span>
+                <span class="platform-desc">回填 ADMOB_APP_ID</span>
+              </label>
+            </div>
+
+            <div class="platform-item checked" data-card="applovin_max">
+              <label class="platform-check">
+                <span class="platform-check-left">
+                  <input type="checkbox" class="platform-cb" value="applovin_max" checked />
+                  <span class="platform-name">AppLovin MAX</span>
+                </span>
+                <span class="platform-desc">建广告位</span>
+              </label>
+              <div id="maxSubOptions" class="sub-options">
+                <div class="chip-group">
+                  <label class="chip-toggle active" data-max-chip="REWARD">
+                    <input type="checkbox" class="max-type-cb sr-only" value="REWARD" checked />
+                    <span>REWARD</span>
+                  </label>
+                  <label class="chip-toggle active" data-max-chip="INTER">
+                    <input type="checkbox" class="max-type-cb sr-only" value="INTER" checked />
+                    <span>INTER</span>
+                  </label>
+                  <label class="chip-toggle" data-max-chip="BANNER">
+                    <input type="checkbox" class="max-type-cb sr-only" value="BANNER" />
+                    <span>Banner</span>
+                  </label>
                 </div>
               </div>
             </div>
-          </section>
 
-          <!-- 执行平台与参数 -->
-          <section class="section">
-            <div class="section-head">
-              <h2 class="section-title">执行平台</h2>
-              <span id="platformCountMeta" class="section-meta">已选 4 / 4</span>
-            </div>
-            <div class="platform-list">
-              <div class="platform-item checked" data-card="appsflyer">
-                <label class="platform-check">
-                  <span class="platform-check-left">
-                    <input type="checkbox" class="platform-cb" value="appsflyer" checked />
-                    <span>AppsFlyer</span>
-                  </span>
-                  <span class="platform-desc">回填 AF识别码</span>
-                </label>
-              </div>
-
-              <div class="platform-item checked" data-card="applovin_max">
-                <label class="platform-check">
-                  <span class="platform-check-left">
-                    <input type="checkbox" class="platform-cb" value="applovin_max" checked />
-                    <span>AppLovin MAX</span>
-                  </span>
-                  <span class="platform-desc">按勾选建广告位</span>
-                </label>
-                <div id="maxSubOptions" class="sub-options">
-                  <div class="chip-group">
-                    <label class="chip-toggle active" data-max-chip="REWARD">
-                      <input type="checkbox" class="max-type-cb" value="REWARD" checked />
-                      <span>REWARD</span>
-                    </label>
-                    <label class="chip-toggle active" data-max-chip="INTER">
-                      <input type="checkbox" class="max-type-cb" value="INTER" checked />
-                      <span>INTER</span>
-                    </label>
-                    <label class="chip-toggle" data-max-chip="BANNER">
-                      <input type="checkbox" class="max-type-cb" value="BANNER" />
-                      <span>Banner</span>
-                    </label>
-                  </div>
-                </div>
-              </div>
-
-              <div class="platform-item checked" data-card="admob">
-                <label class="platform-check">
-                  <span class="platform-check-left">
-                    <input type="checkbox" class="platform-cb" value="admob" checked />
-                    <span>AdMob</span>
-                  </span>
-                  <span class="platform-desc">回填 ADMOB_APP_ID</span>
-                </label>
-              </div>
-
-              <div class="platform-item checked" data-card="firebase">
-                <label class="platform-check">
-                  <span class="platform-check-left">
-                    <input type="checkbox" class="platform-cb" value="firebase" checked />
-                    <span>Firebase</span>
-                  </span>
-                  <span class="platform-desc">附件嵌入 Ad Firebase Key</span>
-                </label>
-                <div id="firebaseSubOptions" class="sub-options">
-                  <input id="firebaseProject" type="text" class="text-input mono" placeholder="项目 ID 或概览链接（可选，留空进首页首项）" />
-                </div>
+            <div class="platform-item checked" data-card="firebase">
+              <label class="platform-check">
+                <span class="platform-check-left">
+                  <input type="checkbox" class="platform-cb" value="firebase" checked />
+                  <span class="platform-name">Firebase</span>
+                </span>
+                <span class="platform-desc">嵌入 Ad Firebase Key</span>
+              </label>
+              <div id="firebaseSubOptions" class="sub-options">
+                <input id="firebaseProject" type="text" class="text-input text-input-compact mono" placeholder="项目 ID 或概览链接（可选）" title="项目 ID 或概览链接（可选，留空默认进首页首项）" />
               </div>
             </div>
-          </section>
-        </div>
+          </div>
+        </section>
 
-        <!-- 左栏底部操作 -->
-        <div class="rail-footer">
-          <button id="btnRunToggle" type="button" class="btn btn-primary btn-main" disabled>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="5 3 19 12 5 21 5 3"></polygon>
-            </svg>
-            <span id="btnRunLabel">开始申报</span>
-          </button>
-          <p class="hint-text" style="text-align:center;">单平台出错自动跳过继续，结束后集中汇总失败明细</p>
-        </div>
-      </aside>
+        <!-- 右下：批量回填（紧邻申报表格，直填末三列） -->
+        <section class="config-cell" aria-labelledby="fillHeading">
+          <div class="section-head">
+            <div class="section-head-left">
+              <h2 id="fillHeading" class="section-title">批量回填</h2>
+              <span id="fillStatusPill" class="meta-pill" data-active="false">留空保留原值</span>
+            </div>
+            <div class="topbar-right">
+              <span class="section-meta">自动记住上次内容</span>
+              <button id="clearFill" type="button" class="btn btn-ghost btn-xs" aria-label="清空三项回填内容">清空</button>
+            </div>
+          </div>
+          <div id="fillFields" class="field-stack">
+            <div class="form-row form-row-wide-label">
+              <label class="field-label" for="adSource">广告变现源</label>
+              <input class="text-input" id="adSource" name="广告变现源" type="text" placeholder="批量写入「广告变现源」列（留空保留原值）" />
+            </div>
+            <div class="form-row form-row-wide-label">
+              <label class="field-label" for="privacyUrl">隐私链接</label>
+              <input class="text-input" id="privacyUrl" name="隐私链接" type="url" placeholder="https://...（批量写入「隐私链接」列）" />
+            </div>
+            <div class="form-row form-row-wide-label">
+              <label class="field-label" for="termsUrl">用户条款</label>
+              <input class="text-input" id="termsUrl" name="用户条款" type="url" placeholder="https://...（批量写入「用户条款」列）" />
+            </div>
+          </div>
+        </section>
+      </div>
 
-      <!-- 右侧执行与日志区 -->
-      <main class="main-pane">
-        <!-- 实时进度条 -->
-        <section class="progress-strip" aria-label="当前执行进度">
+      <!-- 段 2：统一执行操作与进度状态条 -->
+      <section class="exec-strip" aria-label="执行控制与实时进度">
+        <button id="btnRunToggle" type="button" class="btn btn-primary btn-run" disabled>
+          <svg id="btnRunIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <span id="btnRunLabel">开始申报</span>
+        </button>
+
+        <div class="exec-progress">
           <div class="progress-top">
             <div class="progress-current">
               <span id="progressHeading">等待开始</span>
-              <span id="progressStep" class="progress-step-text">选择输入表格并确认平台后点击「开始申报」</span>
+              <span id="progressStep" class="progress-step-text">选择输入表格并确认平台后点击「开始申报」· 单平台出错自动跳过并汇总</span>
             </div>
             <div class="progress-counters">
               <span>进度 <strong id="counterTasks">0 / 0</strong></span>
@@ -1144,13 +1738,34 @@
           <div class="progress-track">
             <div id="progressFill" class="progress-fill"></div>
           </div>
-        </section>
+        </div>
 
-        <!-- 异常汇总面板（仅失败时显示） -->
+        <div class="exec-outputs">
+          <button id="btnOpenFolder" type="button" class="btn btn-sm" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+            打开目录
+          </button>
+          <button id="btnOpenResult" type="button" class="btn btn-sm btn-subtle-accent" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            打开结果表
+          </button>
+        </div>
+      </section>
+
+      <!-- 段 3：紧凑底部诊断与日志停靠区 -->
+      <div class="diagnostics-dock">
+        <!-- 异常汇总面板（仅失败时显示，宽屏与日志并排） -->
         <section id="failurePanel" class="failure-panel" aria-label="失败项汇总">
           <div class="failure-head">
             <span id="failureTitle">失败项汇总（已跳过，其余平台已完成）</span>
-            <button id="btnCopyFailures" type="button" class="btn btn-sm">复制异常明细</button>
+            <button id="btnCopyFailures" type="button" class="btn btn-xs">复制异常明细</button>
           </div>
           <div class="failure-table-wrap">
             <table class="failure-table">
@@ -1177,12 +1792,12 @@
                 <button id="filterAll" type="button" class="filter-tab active" data-filter="all" role="tab" aria-selected="true">全部</button>
                 <button id="filterErr" type="button" class="filter-tab" data-filter="err" role="tab" aria-selected="false">仅异常</button>
               </div>
+              <span id="logCountMeta" class="console-count"></span>
             </div>
             <div class="console-actions">
               <button id="btnCopyLogs" type="button" class="btn-console" disabled>复制日志</button>
               <button id="btnClearLogs" type="button" class="btn-console" disabled>清空</button>
-              <button id="btnOpenFolder" type="button" class="btn-console" disabled>打开目录</button>
-              <button id="btnOpenResult" type="button" class="btn-console btn-console-accent" disabled>打开结果表</button>
+              <button id="btnToggleConsoleExpand" type="button" class="btn-console" aria-pressed="false" title="展开或还原日志区域">展开日志</button>
             </div>
           </div>
           <div id="consoleBody" class="console-body">
@@ -1190,14 +1805,40 @@
               <p class="console-empty-title">准备就绪，三步完成批量申报</p>
               <ol class="console-empty-steps">
                 <li>选择或新建 Chrome 工作环境，点「打开登录窗口」确认四平台均已登录。</li>
-                <li>导入 14 列申报表格（右上角可一键下载模板），按需勾选平台与 MAX 广告位。</li>
-                <li>点击左下角「开始申报」——每一步日志与卡点都会实时显示在这里，Firebase 配置将直接嵌入 Ad Firebase Key 列。</li>
+                <li>导入 14 列申报表格（右上角可一键下载模板），核对执行平台、MAX 广告位与批量回填项。</li>
+                <li>点击「开始申报」——每一步日志与卡点都会实时显示在这里，Firebase 配置将直接嵌入 Ad Firebase Key 列。</li>
               </ol>
             </div>
+            <div id="consoleFilterEmpty" class="console-filter-empty">当前筛选下暂无异常日志，切换至「全部」可查看完整执行记录。</div>
             <div id="consoleLines"></div>
           </div>
         </section>
-      </main>
+      </div>
+    </main>
+  </div>
+
+  <div id="authorPopover" class="author-popover" role="dialog" aria-label="关于作者与工作台" aria-hidden="true">
+    <div class="author-pop-head">
+      <span class="author-pop-seal" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" y1="2.5" x2="4" y2="13.5"></line>
+          <polyline points="12 2.5 4.8 8 12 13.5"></polyline>
+        </svg>
+      </span>
+      <div>
+        <div class="author-pop-title">Crafted by <code>Kcalb</code></div>
+        <div class="author-pop-sub">AdSetup Desk · 四平台广告自动申报</div>
+      </div>
+    </div>
+    <div class="author-pop-body">
+      <div class="author-spec-row">
+        <span class="author-spec-key">支持平台</span>
+        <span class="author-spec-val">AppsFlyer · MAX · AdMob · Firebase</span>
+      </div>
+      <div class="author-spec-row">
+        <span class="author-spec-key">运行机制</span>
+        <span class="author-spec-val">本机独立 Chrome · 逐平台原子保存</span>
+      </div>
     </div>
   </div>
 
@@ -1210,11 +1851,15 @@
       excelValid: false,
       lastOutputPath: "",
       logFilter: "all",
+      consoleExpanded: false,
       logs: [],
       failures: [],
     };
 
     const $ = (id) => document.getElementById(id);
+
+    const PLAY_ICON_HTML = '<polygon points="5 3 19 12 5 21 5 3"></polygon>';
+    const STOP_ICON_HTML = '<rect x="5" y="5" width="14" height="14" rx="2"></rect>';
 
     function hasApi() {
       return typeof window.pywebview?.api?.get_initial_state === "function";
@@ -1226,6 +1871,11 @@
       el.classList.add("show");
       clearTimeout(el._timer);
       el._timer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function syncInputTitle(el, fallback = "") {
+      if (!el) return;
+      el.title = el.value.trim() || fallback;
     }
 
     function selectedPlatforms() {
@@ -1245,16 +1895,29 @@
       state.headless = Boolean(isHeadless);
       $("modeVisible").classList.toggle("active", !state.headless);
       $("modeVisible").setAttribute("aria-checked", String(!state.headless));
+      $("modeVisible").tabIndex = state.headless ? -1 : 0;
       $("modeHeadless").classList.toggle("active", state.headless);
       $("modeHeadless").setAttribute("aria-checked", String(state.headless));
+      $("modeHeadless").tabIndex = state.headless ? 0 : -1;
       $("modeHint").textContent = state.headless
         ? "无头静默：后台运行不弹窗口，结束自动关闭；启动前需先关闭同环境的可见 Chrome 窗口。"
         : "有头复用：直接连接已打开的登录窗口，不掉 MAX 会话且不弹调试确认框。";
     }
 
+    function syncFillStatus() {
+      const filled = fillFields.filter((field) => field.value.trim().length > 0).length;
+      const pill = $("fillStatusPill");
+      pill.dataset.active = String(filled > 0);
+      pill.textContent = filled > 0 ? `已填 ${filled} / ${fillFields.length} 项` : "留空保留原值";
+      $("clearFill").disabled = state.running || filled === 0;
+      for (const field of fillFields) syncInputTitle(field);
+    }
+
     function syncPlatformUI() {
       const plats = selectedPlatforms();
-      $("platformCountMeta").textContent = `已选 ${plats.length} / 4`;
+      const meta = $("platformCountMeta");
+      meta.textContent = `已选 ${plats.length} / 4`;
+      meta.dataset.active = String(plats.length > 0);
       document.querySelectorAll(".platform-item").forEach((card) => {
         const cb = card.querySelector(".platform-cb");
         card.classList.toggle("checked", cb.checked);
@@ -1279,11 +1942,13 @@
         btn.disabled = false;
         btn.classList.remove("btn-primary");
         btn.classList.add("btn-danger");
+        $("btnRunIcon").innerHTML = STOP_ICON_HTML;
         $("btnRunLabel").textContent = "安全停止";
         return;
       }
       btn.classList.remove("btn-danger");
       btn.classList.add("btn-primary");
+      $("btnRunIcon").innerHTML = PLAY_ICON_HTML;
       $("btnRunLabel").textContent = "开始申报";
 
       const plats = selectedPlatforms();
@@ -1309,30 +1974,43 @@
         "btnPickOutput",
         "outputExcel",
         "btnExportTemplate",
+        "clearFill",
       ];
       ids.forEach((id) => {
         $(id).disabled = locked;
       });
-      document.querySelectorAll(".platform-cb, .max-type-cb").forEach((el) => {
+      document.querySelectorAll(".platform-cb, .max-type-cb, #fillFields input").forEach((el) => {
         el.disabled = locked;
       });
       $("firebaseProject").disabled = locked || !selectedPlatforms().includes("firebase");
+      if (!locked) syncFillStatus();
     }
 
+    const fillFields = [...document.querySelectorAll("#fillFields input")];
+    function fillValues() {
+      return Object.fromEntries(fillFields.map((field) => [field.name, field.value.trim()]));
+    }
+
+    let pendingSave = Promise.resolve();
     function persistSettings() {
       if (!hasApi()) return;
-      window.pywebview.api.save_settings({
+      const settings = {
         profile: $("profileSelect").value || "default",
         headless: state.headless,
         platforms: selectedPlatforms(),
         max_ad_types: selectedMaxTypes(),
         firebase_project: $("firebaseProject").value.trim(),
-      });
+        fill_values: fillValues(),
+      };
+      pendingSave = pendingSave
+        .then(() => window.pywebview.api.save_settings(settings))
+        .catch(() => showToast("设置保存失败"));
     }
 
     function renderLogs() {
       const body = $("consoleBody");
       const empty = $("consoleEmpty");
+      const filterEmpty = $("consoleFilterEmpty");
       const linesEl = $("consoleLines");
       const visible = state.logFilter === "err"
         ? state.logs.filter((x) => x.kind === "err" || x.kind === "summary")
@@ -1340,14 +2018,25 @@
 
       $("btnCopyLogs").disabled = state.logs.length === 0;
       $("btnClearLogs").disabled = state.logs.length === 0 || state.running;
+      $("logCountMeta").textContent = state.logs.length > 0
+        ? (state.logFilter === "err" ? `${visible.length} / ${state.logs.length} 条` : `${state.logs.length} 条`)
+        : "";
 
-      if (visible.length === 0) {
+      if (state.logs.length === 0) {
         linesEl.innerHTML = "";
         empty.style.display = "flex";
+        filterEmpty.style.display = "none";
         return;
       }
 
       empty.style.display = "none";
+      if (visible.length === 0) {
+        linesEl.innerHTML = "";
+        filterEmpty.style.display = "flex";
+        return;
+      }
+
+      filterEmpty.style.display = "none";
       const frag = document.createDocumentFragment();
       for (const item of visible) {
         const div = document.createElement("div");
@@ -1375,7 +2064,9 @@
     window.__onProgress = function (p) {
       const pct = p.total_tasks > 0 ? Math.round((p.done_tasks / p.total_tasks) * 100) : 0;
       $("progressHeading").textContent = `第 ${p.row_index}/${p.total_rows} 行 · ${p.platform}`;
-      $("progressStep").textContent = `${p.package} — ${p.step}`;
+      const stepText = `${p.package} — ${p.step}`;
+      $("progressStep").textContent = stepText;
+      $("progressStep").title = stepText;
       $("counterTasks").textContent = `${p.done_tasks} / ${p.total_tasks}`;
       $("counterOk").textContent = String(p.succeeded);
       $("counterFail").textContent = String(p.failed);
@@ -1392,6 +2083,7 @@
         setStatus("error", "启动失败");
         $("progressHeading").textContent = "执行中断";
         $("progressStep").textContent = res.fatal_error;
+        $("progressStep").title = res.fatal_error;
         window.__onLog(`[错误] ${res.fatal_error}`);
         showToast("任务未能启动，请查看日志说明");
         return;
@@ -1414,7 +2106,9 @@
         $("progressHeading").textContent = "全部平台执行成功";
         $("progressFill").style.width = "100%";
       }
-      $("progressStep").textContent = `成功 ${res.succeeded_tasks} 项 · 结果已保存至 ${state.lastOutputPath}`;
+      const finishText = `成功 ${res.succeeded_tasks} 项 · 结果已保存至 ${state.lastOutputPath}`;
+      $("progressStep").textContent = finishText;
+      $("progressStep").title = finishText;
       showToast($("statusText").textContent);
     };
 
@@ -1430,11 +2124,11 @@
       for (const f of state.failures) {
         const tr = document.createElement("tr");
         tr.innerHTML =
-          `<td class="mono-cell">第 ${f.excel_row} 行</td>` +
-          `<td class="mono-cell">${escapeHtml(f.package)}</td>` +
-          `<td>${escapeHtml(f.platform)}</td>` +
-          `<td>${escapeHtml(f.step)}</td>` +
-          `<td>${escapeHtml(f.error)}</td>`;
+          `<td class="mono-cell col-nowrap">第 ${f.excel_row} 行</td>` +
+          `<td class="mono-cell col-pkg" title="${escapeHtml(f.package)}">${escapeHtml(f.package)}</td>` +
+          `<td class="col-nowrap">${escapeHtml(f.platform)}</td>` +
+          `<td class="col-nowrap">${escapeHtml(f.step)}</td>` +
+          `<td class="col-wrap">${escapeHtml(f.error)}</td>`;
         tbody.appendChild(tr);
       }
       panel.classList.add("show");
@@ -1447,14 +2141,19 @@
     async function validateSelectedExcel() {
       const path = $("inputExcel").value.trim();
       const banner = $("excelValidation");
+      const slot = $("validationSlot");
+      syncInputTitle($("inputExcel"));
+      syncInputTitle($("outputExcel"));
       if (!path || !hasApi()) {
         state.excelValid = false;
         banner.classList.remove("show");
+        slot.classList.remove("has-banner");
         refreshRunButton();
         return;
       }
       const res = await window.pywebview.api.preview_excel(path, selectedPlatforms());
       banner.classList.add("show");
+      slot.classList.add("has-banner");
       if (res.ok) {
         state.excelValid = true;
         banner.dataset.kind = "ok";
@@ -1495,7 +2194,11 @@
       document.querySelectorAll(".max-type-cb").forEach((cb) => {
         cb.checked = savedMax.has(cb.value);
       });
+      const FB_DEFAULT_TITLE = "项目 ID 或概览链接（可选，留空默认进首页首项）";
       $("firebaseProject").value = boot.settings.firebase_project || "";
+      syncInputTitle($("firebaseProject"), FB_DEFAULT_TITLE);
+      for (const field of fillFields) field.value = boot.settings.fill_values?.[field.name] || "";
+      syncFillStatus();
       setHeadless(Boolean(boot.settings.headless));
       syncPlatformUI();
     }
@@ -1507,7 +2210,7 @@
       if (box.classList.contains("open")) $("newProfileInput").focus();
     });
 
-    $("btnCreateProfile").addEventListener("click", async () => {
+    async function submitNewProfile() {
       const name = $("newProfileInput").value.trim();
       if (!name || !hasApi()) return;
       const res = await window.pywebview.api.create_profile(name);
@@ -1520,6 +2223,17 @@
       $("newProfileBox").classList.remove("open");
       persistSettings();
       showToast(`已创建工作环境「${name}」`);
+    }
+
+    $("btnCreateProfile").addEventListener("click", submitNewProfile);
+    $("newProfileInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        submitNewProfile();
+      } else if (e.key === "Escape") {
+        $("newProfileBox").classList.remove("open");
+        $("btnToggleNewProfile").focus();
+      }
     });
 
     $("btnRefreshProfiles").addEventListener("click", async () => {
@@ -1536,9 +2250,19 @@
     });
 
     for (const [id, headless] of [["modeVisible", false], ["modeHeadless", true]]) {
-      $(id).addEventListener("click", () => {
+      const btn = $(id);
+      btn.addEventListener("click", () => {
         setHeadless(headless);
         persistSettings();
+      });
+      btn.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          e.preventDefault();
+          const nextHeadless = !state.headless;
+          setHeadless(nextHeadless);
+          persistSettings();
+          $(nextHeadless ? "modeHeadless" : "modeVisible").focus();
+        }
       });
     }
 
@@ -1586,12 +2310,14 @@
       if (res.ok) {
         $("outputExcel").value = res.output_path;
         $("outputExcel").dataset.auto = "0";
+        syncInputTitle($("outputExcel"));
         refreshRunButton();
       }
     });
 
     $("outputExcel").addEventListener("input", () => {
       $("outputExcel").dataset.auto = "0";
+      syncInputTitle($("outputExcel"));
       refreshRunButton();
     });
 
@@ -1610,7 +2336,20 @@
       });
     });
 
+    $("firebaseProject").addEventListener("input", () => syncInputTitle($("firebaseProject"), "项目 ID 或概览链接（可选，留空默认进首页首项）"));
     $("firebaseProject").addEventListener("change", persistSettings);
+    for (const field of fillFields) {
+      field.addEventListener("input", () => {
+        syncFillStatus();
+        persistSettings();
+      });
+    }
+    $("clearFill").addEventListener("click", () => {
+      for (const field of fillFields) field.value = "";
+      syncFillStatus();
+      persistSettings();
+      $("adSource").focus();
+    });
 
     $("btnRunToggle").addEventListener("click", async () => {
       if (!hasApi()) return;
@@ -1642,6 +2381,7 @@
         output_excel: $("outputExcel").value.trim(),
         platforms: plats,
         max_ad_types: maxTypes,
+        fill_values: fillValues(),
         firebase_project: $("firebaseProject").value.trim(),
         headless: state.headless,
       });
@@ -1660,6 +2400,14 @@
         });
         renderLogs();
       });
+    });
+
+    $("btnToggleConsoleExpand").addEventListener("click", () => {
+      state.consoleExpanded = !state.consoleExpanded;
+      $("workspace").classList.toggle("console-expanded", state.consoleExpanded);
+      const btn = $("btnToggleConsoleExpand");
+      btn.setAttribute("aria-pressed", String(state.consoleExpanded));
+      btn.textContent = state.consoleExpanded ? "还原视图" : "展开日志";
     });
 
     async function copyText(text, successMessage) {
@@ -1720,6 +2468,47 @@
       }
     }
 
+    /* 作者铭牌轻浮层交互 */
+    function setAuthorPopoverOpen(open) {
+      const btn = $("btnAuthorMark");
+      const pop = $("authorPopover");
+      if (open) {
+        const rect = btn.getBoundingClientRect();
+        const left = Math.min(Math.max(12, rect.left), window.innerWidth - 316);
+        pop.style.left = `${Math.round(left)}px`;
+        pop.style.top = `${Math.round(rect.bottom + 8)}px`;
+      }
+      pop.classList.toggle("open", open);
+      pop.setAttribute("aria-hidden", String(!open));
+      btn.setAttribute("aria-expanded", String(open));
+    }
+
+    $("btnAuthorMark").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const next = !$("authorPopover").classList.contains("open");
+      setAuthorPopoverOpen(next);
+    });
+
+    document.addEventListener("click", (e) => {
+      const pop = $("authorPopover");
+      if (!pop.classList.contains("open")) return;
+      if (!pop.contains(e.target) && !$("btnAuthorMark").contains(e.target)) {
+        setAuthorPopoverOpen(false);
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && $("authorPopover").classList.contains("open")) {
+        setAuthorPopoverOpen(false);
+        $("btnAuthorMark").focus();
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if ($("authorPopover").classList.contains("open")) setAuthorPopoverOpen(true);
+    });
+
+    syncFillStatus();
     window.addEventListener("pywebviewready", bootFromApi);
     bootFromApi();
   </script>

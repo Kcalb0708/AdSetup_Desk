@@ -348,13 +348,14 @@ async def _run_one(
     row: AppRow,
     *,
     firebase_project: str | None = None,
+    max_account_keys: dict[str, str] | None = None,
     max_ad_types: Sequence[str] = applovin_max.DEFAULT_AD_TYPES,
     log: Callable[[str], None] = lambda _: None,
 ) -> tuple[dict[str, str], dict[str, tuple[str, bytes]]]:
     if platform == "appsflyer":
         return {"AF识别码": await appsflyer.run_appsflyer_row(page, row, log=log)}, {}
     if platform == "applovin_max":
-        return await applovin_max.run_max_row(page, row, ad_types=max_ad_types, log=log), {}
+        return await applovin_max.run_max_row(page, row, ad_types=max_ad_types, account_keys=max_account_keys, log=log), {}
     if platform == "admob":
         return {"ADMOB_APP_ID": await admob.run_admob_row(page, row, log=log)}, {}
     if platform == "firebase":
@@ -371,6 +372,7 @@ async def run_batch(
     *,
     chrome_path: Path | None = None,
     firebase_project: str | None = None,
+    fill_values: dict[str, str] | None = None,
     max_ad_types: Sequence[str] = applovin_max.DEFAULT_AD_TYPES,
     headless: bool = False,
     stop_event: threading.Event | None = None,
@@ -398,6 +400,8 @@ async def run_batch(
         output_excel,
         platforms,
         max_ad_types=selected_max_types,
+        rows=rows,
+        fill_values=fill_values,
     )
     mode_label = "无头静默模式" if headless else "有头复用模式"
     emit(f"已校验输入表：{input_excel.name}（共 {len(rows)} 行，{mode_label}），结果副本：{output_excel}")
@@ -427,6 +431,7 @@ async def run_batch(
                 page.set_default_timeout(20000)
                 pages[name] = page
 
+            max_account_keys: dict[str, str] = {}
             for row_idx, row in enumerate(rows, start=1):
                 for name in platforms:
                     if stop_event is not None and stop_event.is_set():
@@ -469,6 +474,7 @@ async def run_batch(
                             pages[name],
                             row,
                             firebase_project=firebase_project,
+                            max_account_keys=max_account_keys,
                             max_ad_types=selected_max_types,
                             log=step_log,
                         )
